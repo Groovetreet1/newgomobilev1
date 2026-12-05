@@ -153,7 +153,7 @@ export default function Report() {
   const [batchOutFiles, setBatchOutFiles] = useState([])
   const [batchCallFiles, setBatchCallFiles] = useState([])
   const { persisted } = usePipeline()
-  const [batchCallSource, setBatchCallSource] = useState('files')
+  const [batchCallSource] = useState('admin')
   const [batchApiKey, setBatchApiKey] = persisted('apiKey', '')
   const [batchApiBase, setBatchApiBase] = persisted('apiBase', 'https://api.gomobile.ma/api')
   const [batchOrgId, setBatchOrgId] = useState('a09d4fcd-6975-4af8-8cc8-f662e0321b82')
@@ -398,15 +398,6 @@ export default function Report() {
 
   return (
     <motion.div className="tool" variants={containerVariants} initial="hidden" animate="show">
-      <Panel>
-        <SectionTitle
-          eyebrow="BOA · App adapter"
-          title="Générateur IN_REPORT / IN_SVI"
-          description="Génération batch : plusieurs campagnes → IN_REPORT + IN_SVI + ZIP + récap DTMF."
-          action={<span className="section-badge"><FileBarChart2 size={14} /> Batch</span>}
-        />
-      </Panel>
-
       <AnimatePresence mode="wait">
         {mode === 'simple' ? (
           <motion.div key="simple" variants={MODE_VARIANTS} initial="hidden" animate="show" exit="exit">
@@ -679,50 +670,19 @@ export default function Report() {
             <Panel>
               <SectionTitle
                 eyebrow="Étape 2 / 3"
-                title="Déposer TOUS les call exports"
-                description="Les appels sont rattachés à chaque campagne selon le préfixe du nom de fichier (ex. CNA11082026.csv → CARTENACTIVE)."
-                action={<span className="section-badge"><PhoneCall size={14} /> .csv · .xlsx</span>}
+                title="Mode de génération"
+                description="Les fichiers IN sont générés via le dashboard GoMobile avec la session admin."
+                action={<span className="section-badge"><ShieldCheck size={14} /> Admin</span>}
               />
               <Field
                 label="Comment générer les fichiers IN (identique au dashboard) ?"
                 as="select"
                 icon={Globe2}
-                value={batchCallSource}
-                onChange={(event) => {
-                  setBatchCallSource(event.target.value)
-                  if (event.target.value === 'admin') setAdminFieldsOpen(true)
-                }}
               >
-                <option value="files">Fichiers d’appels (CSV/Excel)</option>
-                <option value="api">Via API GoMobile (clé API)</option>
                 <option value="admin">Via dashboard GoMobile (session admin)</option>
               </Field>
 
-              {batchCallSource === 'api' && (
-                <div className="form-grid form-grid--two" style={{ marginTop: 12 }}>
-                  <Field
-                    label="Clé API GoMobile"
-                    icon={KeyRound}
-                    value={batchApiKey}
-                    onChange={(event) => setBatchApiKey(event.target.value)}
-                    hint="Réutilisée depuis l’onglet Campagnes"
-                  />
-                  <Field
-                    label="URL de base"
-                    icon={Globe2}
-                    value={batchApiBase}
-                    onChange={(event) => setBatchApiBase(event.target.value)}
-                  />
-                  <Notice icon={Globe2} tone="info">
-                    Les campagnes sont résolues par nom/prefix, puis les appels sont récupérés via
-                    l’export CSV de l’API (recalcul des IN côté serveur).
-                  </Notice>
-                </div>
-              )}
-
-              {batchCallSource === 'admin' && (
-                <>
-                <button
+              <button
                   type="button"
                   className="result-heading"
                   onClick={() => setAdminFieldsOpen((value) => !value)}
@@ -790,36 +750,6 @@ export default function Report() {
                   )}
                 </div>
                 )}
-                </>
-              )}
-
-              {batchCallSource === 'files' && (
-              <>
-              <Dropzone
-                accept=".csv,.xlsx,.xls"
-                multiple
-                compact
-                files={batchCallFiles}
-                onChange={setBatchCallFiles}
-                label="Tous les exports d’appels (optionnel)"
-                hint="déposez plusieurs CSV ou classeurs Excel"
-              />
-              <AnimatePresence initial={false}>
-                {batchCallFiles.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                  >
-                    <Notice icon={CheckCheck} tone="mint">
-                      {batchCallFiles.length} fichier(s) d’appels chargé(s) :{' '}
-                      {callMappings.map((item) => `${item.name} → ${item.prefix}`).join(' · ')}
-                    </Notice>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-              </>
-              )}
             </Panel>
 
             <Panel>
