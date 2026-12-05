@@ -46,6 +46,16 @@ Ouvrir **http://localhost:5173**. La documentation interactive de l'API est sur 
 
 Des fichiers de démonstration sont fournis dans `samples/` pour essayer chaque outil rapidement.
 
+## Thèmes
+
+Deux thèmes sont disponibles via le sélecteur en haut à droite de l'interface :
+
+- **Sombre** (thème d'origine, bleu/violet sur fond sombre) ;
+- **Ivoire** (fond blanc cassé, textes noirs, descriptions grises, boutons orange).
+
+Le choix est conservé dans `localStorage` (`gomo-studio-theme`) et appliqué avant
+le premier rendu React. Aucune reconnection n'est nécessaire pour changer de thème.
+
 ## Outils exposés
 
 | Outil | Endpoint | Description |

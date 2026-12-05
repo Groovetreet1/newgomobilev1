@@ -14,6 +14,7 @@ import { PipelineProvider } from './PipelineContext.jsx'
 import Auth from './components/Auth.jsx'
 import Invite from './components/Invite.jsx'
 import ToastProvider from './components/Toast.jsx'
+import ThemeSwitch from './components/ThemeSwitch.jsx'
 import { get, getToken, setToken } from './api.js'
 import { pageVariants } from './motion.js'
 import Eqdom from './tools/Eqdom.jsx'
@@ -206,7 +207,10 @@ function Shell({ user, onLogout, gomobileConfig }) {
             <h1>{current.title}</h1>
             <p>{current.subtitle}</p>
           </div>
-          <BackendStatus status={status} />
+          <div className="topbar__tools">
+            <ThemeSwitch />
+            <BackendStatus status={status} />
+          </div>
         </header>
 
         <main className="content">

@@ -1,0 +1,584 @@
+/* ============================================================
+   Thème « Ivoire » — fond blanc cassé, textes noirs, boutons orange.
+   Activé avec data-theme="ivoire" sur <html> (voir theme.js).
+   ============================================================ */
+
+:root[data-theme='ivoire'] {
+  --bg: #f6f3ec;
+  --bg-2: #fffdf8;
+  --panel: #ffffff;
+  --border: rgba(24, 24, 24, 0.1);
+  --border-strong: rgba(24, 24, 24, 0.2);
+  --text: #141414;
+  --muted: #6d6d6d;
+  --blue: #e9791b;
+  --violet: #b8550b;
+  --gold: #a86505;
+  --mint: #157a56;
+  --red: #bd3b32;
+  --shadow: 0 18px 44px rgba(70, 52, 24, 0.09);
+  color-scheme: light;
+}
+
+[data-theme='ivoire'] body {
+  background: #f6f3ec;
+  color: #141414;
+}
+
+[data-theme='ivoire'] ::selection {
+  background: rgba(233, 121, 27, 0.24);
+}
+
+[data-theme='ivoire'] ::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.035);
+}
+
+[data-theme='ivoire'] ::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+}
+
+[data-theme='ivoire'] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+/* Ambient background */
+[data-theme='ivoire'] .bg-grid {
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.045) 1px, transparent 1px);
+}
+
+[data-theme='ivoire'] .orb--blue {
+  background: radial-gradient(circle, #f0a152, transparent 70%);
+  opacity: 0.14;
+}
+
+[data-theme='ivoire'] .orb--gold {
+  background: radial-gradient(circle, #f2c07a, transparent 70%);
+  opacity: 0.1;
+}
+
+[data-theme='ivoire'] .orb--mint {
+  background: radial-gradient(circle, #8fd4bb, transparent 70%);
+  opacity: 0.09;
+}
+
+[data-theme='ivoire'] .bg-noise {
+  opacity: 0.02;
+}
+
+/* Sidebar */
+[data-theme='ivoire'] .sidebar {
+  background: #fffdf8;
+  border-right: 1px solid rgba(24, 24, 24, 0.09);
+}
+
+[data-theme='ivoire'] .nav__caption,
+[data-theme='ivoire'] .sidebar__footer {
+  color: #7d7d7d;
+}
+
+[data-theme='ivoire'] .nav__item {
+  color: #595959;
+}
+
+[data-theme='ivoire'] .nav__item:hover {
+  color: #141414;
+}
+
+[data-theme='ivoire'] .nav__item--active {
+  color: #a44c00;
+  font-weight: 700;
+}
+
+[data-theme='ivoire'] .nav__pill {
+  background: rgba(233, 121, 27, 0.12);
+  border-color: rgba(233, 121, 27, 0.3);
+  box-shadow: none;
+}
+
+[data-theme='ivoire'] .sidebar__footer-dot {
+  box-shadow: 0 0 8px rgba(21, 122, 86, 0.5);
+}
+
+/* Topbar */
+[data-theme='ivoire'] .topbar {
+  background: rgba(255, 253, 248, 0.9);
+  border-bottom: 1px solid rgba(24, 24, 24, 0.09);
+}
+
+[data-theme='ivoire'] .topbar__titles h1 {
+  background: none;
+  color: #141414;
+  -webkit-text-fill-color: #141414;
+}
+
+[data-theme='ivoire'] .topbar__titles p {
+  color: #6d6d6d;
+}
+
+[data-theme='ivoire'] .status--online {
+  background: rgba(21, 122, 86, 0.1);
+  border-color: rgba(21, 122, 86, 0.28);
+  color: #157a56;
+}
+
+[data-theme='ivoire'] .status--offline {
+  background: rgba(189, 59, 50, 0.09);
+  border-color: rgba(189, 59, 50, 0.25);
+  color: #bd3b32;
+}
+
+/* Theme switch in light mode */
+[data-theme='ivoire'] .theme-switch {
+  background: #f1ede5;
+  border-color: rgba(24, 24, 24, 0.12);
+}
+
+[data-theme='ivoire'] .theme-switch__btn {
+  color: #7d7d7d;
+}
+
+[data-theme='ivoire'] .theme-switch__btn--active {
+  color: #a44c00;
+  background: #ffffff;
+  box-shadow: 0 1px 5px rgba(70, 52, 24, 0.13);
+}
+
+/* Panels & typography */
+[data-theme='ivoire'] .panel {
+  background: #ffffff;
+  border-color: rgba(24, 24, 24, 0.1);
+  box-shadow: 0 14px 36px rgba(70, 52, 24, 0.07);
+}
+
+[data-theme='ivoire'] .panel::before {
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.08), transparent);
+}
+
+[data-theme='ivoire'] .section-title h2,
+[data-theme='ivoire'] .state h3,
+[data-theme='ivoire'] .download-group h4 {
+  color: #141414;
+}
+
+[data-theme='ivoire'] .section-title p,
+[data-theme='ivoire'] .state p,
+[data-theme='ivoire'] .action-hint,
+[data-theme='ivoire'] .muted {
+  color: #6d6d6d;
+}
+
+[data-theme='ivoire'] .eyebrow {
+  color: #d2690e;
+}
+
+[data-theme='ivoire'] .section-badge {
+  background: rgba(233, 121, 27, 0.09);
+  border-color: rgba(233, 121, 27, 0.25);
+  color: #a44c00;
+}
+
+[data-theme='ivoire'] .section-badge--mint {
+  background: rgba(21, 122, 86, 0.08);
+  border-color: rgba(21, 122, 86, 0.24);
+  color: #157a56;
+}
+
+/* Buttons — orange */
+[data-theme='ivoire'] .btn {
+  color: #222222;
+  background: #f3efe8;
+  border-color: rgba(24, 24, 24, 0.1);
+}
+
+[data-theme='ivoire'] .btn--primary {
+  color: #ffffff;
+  background: linear-gradient(120deg, #f29436, #d9650c);
+  border-color: #d9650c;
+  box-shadow: 0 9px 22px rgba(217, 101, 12, 0.26);
+}
+
+[data-theme='ivoire'] .btn--primary:hover:not(:disabled) {
+  box-shadow: 0 13px 28px rgba(217, 101, 12, 0.36);
+}
+
+[data-theme='ivoire'] .btn--secondary {
+  color: #a44c00;
+  background: rgba(233, 121, 27, 0.1);
+  border-color: rgba(233, 121, 27, 0.32);
+}
+
+[data-theme='ivoire'] .btn--secondary:hover:not(:disabled) {
+  background: rgba(233, 121, 27, 0.17);
+}
+
+[data-theme='ivoire'] .btn--ghost {
+  background: #ffffff;
+  border-color: rgba(24, 24, 24, 0.14);
+  color: #222222;
+}
+
+[data-theme='ivoire'] .btn--ghost:hover:not(:disabled) {
+  background: #f7f3ec;
+  border-color: rgba(24, 24, 24, 0.24);
+}
+
+[data-theme='ivoire'] .btn--danger {
+  color: #bd3b32;
+  background: rgba(189, 59, 50, 0.1);
+  border-color: rgba(189, 59, 50, 0.3);
+}
+
+[data-theme='ivoire'] .btn__shimmer {
+  background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.4) 50%, transparent 75%);
+}
+
+/* Fields */
+[data-theme='ivoire'] .field__label,
+[data-theme='ivoire'] .auth-field > span,
+[data-theme='ivoire'] .toggle__label {
+  color: #2b2b2b;
+}
+
+[data-theme='ivoire'] .field__icon,
+[data-theme='ivoire'] .field__control::placeholder,
+[data-theme='ivoire'] .field__hint,
+[data-theme='ivoire'] .toggle__description {
+  color: #8a8a8a;
+}
+
+[data-theme='ivoire'] .field__control,
+[data-theme='ivoire'] .auth-field__input {
+  background: #fffdf8;
+  border-color: rgba(24, 24, 24, 0.14);
+  color: #141414;
+}
+
+[data-theme='ivoire'] .field__control:hover {
+  border-color: rgba(24, 24, 24, 0.26);
+}
+
+[data-theme='ivoire'] .field__control:focus,
+[data-theme='ivoire'] .auth-field__input:focus-within {
+  border-color: rgba(233, 121, 27, 0.7);
+  box-shadow: 0 0 0 3px rgba(233, 121, 27, 0.13);
+  background: #ffffff;
+}
+
+[data-theme='ivoire'] .field__control--select option {
+  background: #ffffff;
+  color: #141414;
+}
+
+[data-theme='ivoire'] .field__chevron {
+  border-color: #8a8a8a;
+}
+
+[data-theme='ivoire'] .field__toggle,
+[data-theme='ivoire'] .link-button {
+  color: #a44c00;
+}
+
+[data-theme='ivoire'] .toggle__track {
+  background: #ddd7cc;
+}
+
+[data-theme='ivoire'] .toggle input:checked + .toggle__track {
+  background: #e9791b;
+}
+
+/* Dropzone & files */
+[data-theme='ivoire'] .dropzone {
+  border-color: rgba(24, 24, 24, 0.18);
+  background: #fffaf2;
+  color: #141414;
+}
+
+[data-theme='ivoire'] .dropzone:hover,
+[data-theme='ivoire'] .dropzone:focus-visible {
+  border-color: rgba(233, 121, 27, 0.55);
+  background: rgba(233, 121, 27, 0.07);
+}
+
+[data-theme='ivoire'] .dropzone--active {
+  border-color: #e9791b !important;
+  background: rgba(233, 121, 27, 0.1) !important;
+  box-shadow: inset 0 0 30px rgba(233, 121, 27, 0.08), 0 0 0 4px rgba(233, 121, 27, 0.09);
+}
+
+[data-theme='ivoire'] .dropzone__icon {
+  color: #d2690e;
+  background: rgba(233, 121, 27, 0.1);
+  border-color: rgba(233, 121, 27, 0.22);
+}
+
+[data-theme='ivoire'] .dropzone__formats {
+  color: #8a8a8a !important;
+}
+
+[data-theme='ivoire'] .dropzone__error,
+[data-theme='ivoire'] .field__error,
+[data-theme='ivoire'] .inline-error,
+[data-theme='ivoire'] .auth-error {
+  color: #bd3b32;
+}
+
+[data-theme='ivoire'] .file-chip {
+  background: #f7f3ec;
+  border-color: rgba(24, 24, 24, 0.12);
+  color: #2b2b2b;
+}
+
+[data-theme='ivoire'] .file-chip__size,
+[data-theme='ivoire'] .file-chip__name {
+  color: #6d6d6d;
+}
+
+/* Stats & tables */
+[data-theme='ivoire'] .stat-card {
+  background: #ffffff;
+  border-color: rgba(24, 24, 24, 0.1);
+}
+
+[data-theme='ivoire'] .stat-card__value {
+  color: #141414;
+}
+
+[data-theme='ivoire'] .data-table th {
+  background: #f1ede5;
+  color: #5c5c5c;
+  border-bottom-color: rgba(24, 24, 24, 0.1);
+}
+
+[data-theme='ivoire'] .data-table td {
+  color: #2b2b2b;
+  border-bottom-color: rgba(24, 24, 24, 0.07);
+}
+
+[data-theme='ivoire'] .data-table tbody tr:nth-child(even) {
+  background: rgba(0, 0, 0, 0.018);
+}
+
+[data-theme='ivoire'] .data-table tbody tr:hover {
+  background: rgba(233, 121, 27, 0.07);
+}
+
+[data-theme='ivoire'] .data-table__index {
+  color: #8a8a8a !important;
+}
+
+[data-theme='ivoire'] .data-table__footer {
+  background: #faf7f1;
+  color: #6d6d6d;
+  border-color: rgba(24, 24, 24, 0.09);
+}
+
+[data-theme='ivoire'] .table-empty {
+  color: #8a8a8a;
+}
+
+/* Downloads, tabs, info chips */
+[data-theme='ivoire'] .download-btn,
+[data-theme='ivoire'] .info-chip,
+[data-theme='ivoire'] .catalogue-item,
+[data-theme='ivoire'] .stepper,
+[data-theme='ivoire'] .catalogue-group__inline {
+  background: #f8f5ee;
+  border-color: rgba(24, 24, 24, 0.12);
+  color: #2b2b2b;
+}
+
+[data-theme='ivoire'] .download-btn__body strong,
+[data-theme='ivoire'] .info-chip strong,
+[data-theme='ivoire'] .catalogue-item strong {
+  color: #141414;
+}
+
+[data-theme='ivoire'] .download-btn__body small,
+[data-theme='ivoire'] .info-chip span {
+  color: #6d6d6d;
+}
+
+[data-theme='ivoire'] .tab,
+[data-theme='ivoire'] .stepper__text strong {
+  color: #6d6d6d;
+}
+
+[data-theme='ivoire'] .tab--active,
+[data-theme='ivoire'] .stepper__btn--active .stepper__text strong {
+  color: #a44c00;
+}
+
+[data-theme='ivoire'] .tab__pill,
+[data-theme='ivoire'] .stepper__pill {
+  background: rgba(233, 121, 27, 0.12);
+  border-color: rgba(233, 121, 27, 0.28);
+}
+
+[data-theme='ivoire'] .stepper__circle {
+  color: #7d7d7d;
+  background: #ffffff;
+  border-color: rgba(24, 24, 24, 0.18);
+}
+
+[data-theme='ivoire'] .stepper__btn--active .stepper__circle,
+[data-theme='ivoire'] .stepper__btn--done .stepper__circle {
+  color: #ffffff;
+  background: #e9791b;
+  border-color: #e9791b;
+}
+
+[data-theme='ivoire'] .stepper__line--done {
+  background: #e9791b;
+}
+
+/* Chips & notices */
+[data-theme='ivoire'] .chip {
+  color: #a44c00;
+  background: rgba(233, 121, 27, 0.1);
+  border-color: rgba(233, 121, 27, 0.24);
+}
+
+[data-theme='ivoire'] .chip--mint {
+  color: #157a56;
+  background: rgba(21, 122, 86, 0.09);
+  border-color: rgba(21, 122, 86, 0.24);
+}
+
+[data-theme='ivoire'] .chip--gold {
+  color: #8a5a00;
+  background: rgba(168, 101, 5, 0.1);
+  border-color: rgba(168, 101, 5, 0.24);
+}
+
+[data-theme='ivoire'] .chip--red {
+  color: #bd3b32;
+  background: rgba(189, 59, 50, 0.09);
+  border-color: rgba(189, 59, 50, 0.24);
+}
+
+[data-theme='ivoire'] .chip--violet {
+  color: #8f3d06;
+  background: rgba(184, 85, 11, 0.09);
+  border-color: rgba(184, 85, 11, 0.24);
+}
+
+[data-theme='ivoire'] .notice {
+  color: #5a3a12;
+  background: rgba(233, 121, 27, 0.08);
+  border-color: rgba(233, 121, 27, 0.22);
+}
+
+[data-theme='ivoire'] .notice--mint {
+  color: #106245;
+  background: rgba(21, 122, 86, 0.07);
+  border-color: rgba(21, 122, 86, 0.22);
+}
+
+[data-theme='ivoire'] .notice--gold {
+  color: #7d5204;
+  background: rgba(168, 101, 5, 0.08);
+  border-color: rgba(168, 101, 5, 0.22);
+}
+
+/* States & result accordion */
+[data-theme='ivoire'] .state {
+  background: #fffdf8;
+  border-color: rgba(24, 24, 24, 0.1);
+}
+
+[data-theme='ivoire'] .result-heading {
+  color: #141414;
+}
+
+[data-theme='ivoire'] .result-heading__text small {
+  color: #6d6d6d;
+}
+
+[data-theme='ivoire'] .result-heading__icon {
+  color: #d2690e;
+  background: rgba(233, 121, 27, 0.1);
+}
+
+[data-theme='ivoire'] .progress {
+  background: #f1ede5;
+}
+
+[data-theme='ivoire'] .progress__bar {
+  background: linear-gradient(90deg, #f29436, #d9650c);
+}
+
+/* Admin & auth */
+[data-theme='ivoire'] .admin-stat {
+  background: #fbf8f2;
+  border-color: rgba(24, 24, 24, 0.1);
+  color: #6d6d6d;
+}
+
+[data-theme='ivoire'] .admin-stat svg,
+[data-theme='ivoire'] .admin-stat strong {
+  color: #a44c00;
+}
+
+[data-theme='ivoire'] .invite-created {
+  background: rgba(233, 121, 27, 0.08);
+  border-color: rgba(233, 121, 27, 0.28);
+  color: #2b2b2b;
+}
+
+[data-theme='ivoire'] .invite-created code {
+  color: #a44c00;
+}
+
+[data-theme='ivoire'] .invite-email {
+  background: #fbf8f2;
+  border-color: rgba(24, 24, 24, 0.1);
+  color: #2b2b2b;
+}
+
+[data-theme='ivoire'] .invite-email small {
+  color: #6d6d6d;
+}
+
+[data-theme='ivoire'] .auth-card {
+  background: #ffffff;
+  border-color: rgba(24, 24, 24, 0.1);
+  box-shadow: 0 24px 60px rgba(70, 52, 24, 0.12);
+}
+
+[data-theme='ivoire'] .auth-card__brand strong,
+[data-theme='ivoire'] .auth-loading {
+  color: #141414;
+}
+
+[data-theme='ivoire'] .auth-card__mark {
+  color: #d2690e;
+  background: rgba(233, 121, 27, 0.1);
+}
+
+[data-theme='ivoire'] .auth-tab {
+  color: #6d6d6d;
+}
+
+[data-theme='ivoire'] .auth-tab--active {
+  color: #a44c00;
+  border-bottom-color: #e9791b;
+}
+
+[data-theme='ivoire'] .auth-note {
+  color: #7d7d7d;
+}
+
+/* Toasts */
+[data-theme='ivoire'] .toast {
+  background: #ffffff;
+  border-color: rgba(24, 24, 24, 0.12);
+  box-shadow: 0 16px 38px rgba(70, 52, 24, 0.14);
+  color: #2b2b2b;
+}
+
+[data-theme='ivoire'] .toast__close:hover {
+  background: #f1ede5;
+  color: #141414;
+}
