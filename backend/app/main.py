@@ -9,15 +9,14 @@ import re
 import uuid
 import zipfile
 from datetime import date, datetime, time as dt_time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import pandas as pd
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from app.advanced import router as advanced_router
 from app.auth import router as auth_router, user_from_request
@@ -44,9 +43,35 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.mount("/files", StaticFiles(directory=str(STORAGE_DIR)), name="files")
 app.include_router(auth_router)
 app.include_router(advanced_router)
+
+
+DOWNLOAD_SUFFIXES = {".zip", ".xlsx", ".xls", ".csv", ".txt", ".json"}
+
+
+@app.get("/files/{rel_path:path}", include_in_schema=False)
+def download_file(rel_path: str):
+    """Serve generated artifacts only — never the auth storage files.
+
+    Every generated file lives under /files/<job>/<name>. Auth state
+    (users.json, auth_secret.key, invites.json) sits at the root of the
+    storage directory and must stay unreachable from this public route.
+    """
+    parts = PurePosixPath(unquote(rel_path)).parts
+    if len(parts) < 2 or any(part in ("", ".", "..") for part in parts):
+        raise HTTPException(status_code=404, detail="Fichier introuvable.")
+    if "\\" in parts[0] or Path(parts[0]).name != parts[0]:
+        raise HTTPException(status_code=404, detail="Fichier introuvable.")
+    root = STORAGE_DIR.resolve()
+    target = root.joinpath(*parts).resolve()
+    if (
+        not str(target).startswith(str(root) + os.sep)
+        or target.suffix.lower() not in DOWNLOAD_SUFFIXES
+        or not target.is_file()
+    ):
+        raise HTTPException(status_code=404, detail="Fichier introuvable.")
+    return FileResponse(target, filename=target.name)
 
 
 @app.middleware("http")

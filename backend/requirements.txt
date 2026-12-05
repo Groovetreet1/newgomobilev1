@@ -8,3 +8,4 @@ xlrd>=2.0
 python-calamine>=0.8
 lxml>=5.0
 requests>=2.32
+tzdata>=2024.1

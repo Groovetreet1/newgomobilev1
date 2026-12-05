@@ -1,0 +1,112 @@
+# Déploiement production — Oracle Cloud
+
+## 1. Préparer la VM
+
+- Créer une instance **Ubuntu 22.04 / 24.04** (OCI Compute, shape libre).
+- Ouvrir le port **80** dans la *Security List* du subnet (et 443 si HTTPS).
+- Installer Docker + le plugin compose :
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-plugin git
+sudo systemctl enable --now docker
+```
+
+## 2. Copier le projet
+
+```bash
+git clone https://github.com/Groovetreet1/newgomobilev1.git
+cd newgomobilev1
+```
+
+## 3. Restaurer l'état des comptes (important)
+
+Les fichiers d'authentification **ne sont pas dans GitHub** (volontairement).
+Copier depuis la machine locale vers `backend/storage/` sur le serveur :
+
+```bash
+scp backend/storage/users.json       ubuntu@<IP>:/home/ubuntu/newgomobilev1/backend/storage/
+scp backend/storage/auth_secret.key  ubuntu@<IP>:/home/ubuntu/newgomobilev1/backend/storage/
+scp backend/storage/invites.json     ubuntu@<IP>:/home/ubuntu/newgomobilev1/backend/storage/   # si présent
+```
+
+Sans `auth_secret.key`, les tokens déjà émis dans les navigateurs deviennent invalides.
+Sans `users.json`, l'administrateur et les comptes invités disparaissent.
+
+## 4. Configuration
+
+```bash
+cd deploy
+cp .env.example .env
+nano .env
+```
+
+Recommandé en production :
+
+```
+PRIMARY_ADMIN_EMAIL=abdellah.elmahfoudy@gomobile.ma
+APP_BASE_URL=https://votre-domaine.ma
+ALLOW_PUBLIC_REGISTER=0
+```
+
+`APP_BASE_URL` sert à générer les liens d'invitation absolus envoyés par e-mail.
+L'envoi SMTP est optionnel : sans `SMTP_HOST`, copiez le lien depuis l'onglet Administration.
+
+## 5. Lancer
+
+Toujours depuis `deploy/` :
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs -f backend
+```
+
+Attendre que les deux services soient `healthy`, puis ouvrir :
+
+```
+http://<IP-publique>
+```
+
+Vérification API : `http://<IP-publique>/api/health` → `{"ok":true,...}`
+
+## 6. HTTPS (recommandé)
+
+Option A — Load Balancer OCI avec certificat TLS qui renvoie vers le port 80 du VM.
+
+Option B — nginx local sur le serveur, devant Docker :
+
+```bash
+sudo apt install -y nginx certbot python3-certbot-nginx
+sudo sed -i 's/80:80/127.0.0.1:8080:80/' deploy/docker-compose.yml
+sudo certbot --nginx -d votre-domaine.ma
+```
+
+Puis configurer nginx de l'hôte pour proxy vers `http://127.0.0.1:8080` et renseigner
+`APP_BASE_URL=https://votre-domaine.ma` dans `deploy/.env`.
+
+## 7. Mises à jour
+
+```bash
+cd ~/newgomobilev1
+git pull
+cd deploy
+docker compose up -d --build
+```
+
+Les données de `backend/storage` sont conservées (volume monté dans le conteneur backend).
+
+## 8. Sauvegardes
+
+Sauvegarder régulièrement **tout** le dossier `backend/storage` :
+comptes, secret de signature des tokens, invitations et fichiers générés.
+
+## Dépannage
+
+| Symptôme | Solution |
+|---|---|
+| `401 Authentification requise` partout | Le token local est lié à l'ancien `auth_secret.key` : recopier le fichier puis se reconnecter. |
+| Page blanche | Vider le cache du navigateur ; vérifier `docker compose logs frontend`. |
+| `/api/health` inaccessible | Vérifier la Security List (port 80) et `docker compose ps`. |
+| Invitation avec lien `localhost` | Renseigner `APP_BASE_URL` dans `deploy/.env` puis `docker compose up -d backend`. |
+| Erreur 413 à l'upload | `client_max_body_size` est à 120M dans `deploy/nginx.conf`. |
