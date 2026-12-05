@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertCircle,
@@ -13,9 +13,7 @@ import {
   Copy,
   Download,
   FileSpreadsheet,
-  Globe2,
   Hash,
-  KeyRound,
   Layers3,
   ListChecks,
   Loader2,
@@ -33,11 +31,11 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
-import { postForm, postJson } from '../api.js'
+import { get, postForm, postJson } from '../api.js'
 import { usePipeline } from '../PipelineContext.jsx'
 import { containerVariants, itemVariants, listVariants, rowVariants } from '../motion.js'
 import { useToast } from '../components/Toast.jsx'
-import Field, { PasswordField, Toggle } from '../components/Field.jsx'
+import Field, { Toggle } from '../components/Field.jsx'
 import Dropzone from '../components/Dropzone.jsx'
 import {
   Chip,
@@ -383,8 +381,10 @@ export default function Campaigns() {
   const [step, setStep] = persisted('step', 1)
 
   // Étape 1 — Connexion et catalogue
-  const [apiKey, setApiKey] = persisted('apiKey', '')
-  const [apiBase, setApiBase] = persisted('apiBase', 'https://api.gomobile.ma/api')
+  const [apiKey] = persisted('apiKey', '')
+  const [apiBase] = persisted('apiBase', 'https://api.gomobile.ma/api')
+  const [apiConfig, setApiConfig] = useState(null)
+  const autoConnected = useRef(false)
   const [testing, setTesting] = useState(false)
   const [user, setUser] = persisted('user', null)
   const [testError, setTestError] = useState('')
@@ -504,9 +504,21 @@ export default function Campaigns() {
     if (first?.id) setDidIds([first.id])
   }, [catalogue])
 
+  // The key comes from the admin dashboard: fetch its masked summary only.
+  useEffect(() => {
+    get('/api/gomobile/config').then(setApiConfig).catch(() => {})
+  }, [])
+
+  // Automatic connection with the saved key — no credential entry here.
+  useEffect(() => {
+    if (autoConnected.current || !apiKey.trim() || user) return
+    autoConnected.current = true
+    testConnection()
+  }, [apiKey, user])
+
   async function testConnection() {
     if (!apiKey.trim() || !apiBase.trim()) {
-      setTestError('Renseignez la clé API et l’URL de base.')
+      setTestError('Clé API non configurée — ajoutez-la dans l’onglet Administration.')
       return
     }
     setTesting(true)
@@ -546,7 +558,7 @@ export default function Campaigns() {
 
   async function runOperation(action) {
     if (!apiKey.trim()) {
-      toast.error('Renseignez d’abord la clé API.')
+      toast.error('Clé API non configurée — ajoutez-la dans l’onglet Administration.')
       return
     }
     setOperationBusy(true)
@@ -639,7 +651,7 @@ export default function Campaigns() {
       }))
       setPreparedLists(lists)
       if (!apiKey.trim()) {
-        toast.error('Connectez-vous avec la clé API avant de continuer.')
+        toast.error('Connexion GoMobile en cours — vérifiez la clé dans l’administration.')
         return
       }
       // Refresh the platform data after the import, then move to the lists.
@@ -805,29 +817,12 @@ export default function Campaigns() {
               <SectionTitle
                 eyebrow="Étape 1 sur 5"
                 title="Connexion à l’API GoMobile"
-                description="Renseignez vos identifiants API pour vérifier l’accès à votre compte."
-                action={<span className="section-badge"><KeyRound size={14} /> Clé API</span>}
+                description="La clé est configurée une seule fois dans l’administration et utilisée automatiquement ici."
+                action={<span className="section-badge section-badge--mint"><CheckCheck size={14} /> Clé connectée</span>}
               />
               <Notice icon={ShieldCheck} tone="mint">
-                Votre clé API n’est jamais stockée. Elle est transmise uniquement au backend pour cette session et n’apparaît dans aucun fichier ni journal.
+                Clé API GoMobile connectée{apiConfig?.maskedKey ? ` · ${apiConfig.maskedKey}` : ''} — gérée depuis l’onglet Administration. Aucune saisie nécessaire ici.
               </Notice>
-              <div className="form-grid form-grid--two">
-                <PasswordField
-                  label="Clé API"
-                  icon={KeyRound}
-                  placeholder="••••••••••••••••"
-                  value={apiKey}
-                  onChange={(event) => setApiKey(event.target.value)}
-                  hint="Conservée en mémoire uniquement"
-                />
-                <Field
-                  label="URL de base de l’API"
-                  icon={Globe2}
-                  placeholder="https://api.gomobile.ma"
-                  value={apiBase}
-                  onChange={(event) => setApiBase(event.target.value)}
-                />
-              </div>
               <InlineError message={testError} />
               <div className="panel__actions">
                 <motion.button
@@ -839,7 +834,7 @@ export default function Campaigns() {
                   onClick={testConnection}
                 >
                   {testing ? <Loader2 className="spin" size={16} /> : <PlugZap size={16} />}
-                  {testing ? 'Test en cours…' : 'Tester la connexion'}
+                  {testing ? 'Vérification…' : 'Vérifier la connexion'}
                 </motion.button>
                 {user && (
                   <motion.button
@@ -1021,7 +1016,7 @@ export default function Campaigns() {
                 eyebrow="Opérations avancées"
                 title="Toutes les opérations GoMobile"
                 description="Les mêmes appels que gomobile_api.py : campagnes, audiences, appels et exports."
-                action={<span className="section-badge"><ShieldCheck size={14} /> clé en mémoire</span>}
+                action={<span className="section-badge section-badge--mint"><ShieldCheck size={14} /> clé connectée</span>}
               />
               <div className="catalogue-list">
                 {[
