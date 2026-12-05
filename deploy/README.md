@@ -1,5 +1,19 @@
 # Déploiement production — Oracle Cloud
 
+## Démarrage rapide
+
+Une fois le projet cloné et les fichiers `backend/storage` restaurés (voir §3) :
+
+```bash
+cd newgomobilev1
+bash deploy/setup-oracle.sh
+```
+
+Le script vérifie Docker, crée `deploy/.env` si besoin, lance le build puis
+attend que `/api/health` réponde. Il affiche l'URL publique à la fin.
+
+Sauvegarde de l'état : `bash deploy/backup-storage.sh` → archive horodatée dans `backups/`.
+
 ## 1. Préparer la VM
 
 - Créer une instance **Ubuntu 22.04 / 24.04** (OCI Compute, shape libre).
@@ -11,6 +25,13 @@ sudo apt update
 sudo apt install -y docker.io docker-compose-plugin git
 sudo systemctl enable --now docker
 ```
+
+Points Oracle Cloud :
+- Utilisateur SSH par défaut : **ubuntu** (clé privée fournie lors de la création).
+- Ouvrir le port **80** dans la *Security List* du subnet (Ingress Rules),
+  puis vérifier `sudo ufw status` : si ufw est actif, `sudo ufw allow 80/tcp`.
+- Réserver l'IP publique (*Reserved Public IP*) pour qu'elle ne change pas au reboot.
+- Le port 443 n'est nécessaire que si vous terminez TLS sur la VM (voir §6).
 
 ## 2. Copier le projet
 
@@ -27,11 +48,16 @@ Copier depuis la machine locale vers `backend/storage/` sur le serveur :
 ```bash
 scp backend/storage/users.json       ubuntu@<IP>:/home/ubuntu/newgomobilev1/backend/storage/
 scp backend/storage/auth_secret.key  ubuntu@<IP>:/home/ubuntu/newgomobilev1/backend/storage/
-scp backend/storage/invites.json     ubuntu@<IP>:/home/ubuntu/newgomobilev1/backend/storage/   # si présent
+scp backend/storage/invites.json          ubuntu@<IP>:/home/ubuntu/newgomobilev1/backend/storage/   # si présent
+scp backend/storage/gomobile_settings.json ubuntu@<IP>:/home/ubuntu/newgomobilev1/backend/storage/   # clé API
 ```
 
 Sans `auth_secret.key`, les tokens déjà émis dans les navigateurs deviennent invalides.
 Sans `users.json`, l'administrateur et les comptes invités disparaissent.
+Sans `gomobile_settings.json`, la clé API configurée dans l'administration est perdue.
+
+Astuce : depuis la machine locale, `bash deploy/backup-storage.sh` crée une
+archive de tout le dossier `backend/storage` prête à être `scp`-ée.
 
 ## 4. Configuration
 
