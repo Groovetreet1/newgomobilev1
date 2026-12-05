@@ -2707,3 +2707,70 @@ textarea.field__control {
     display: none;
   }
 }
+
+/* ---------- animated tool hover notification ---------- */
+
+.nav__item {
+  z-index: 1;
+}
+
+.nav__item:hover,
+.nav__item:focus-visible {
+  z-index: 30;
+}
+
+.nav-tooltip {
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  margin-top: -25px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 212px;
+  max-width: 270px;
+  padding: 10px 13px;
+  border: 1px solid var(--border-strong);
+  border-radius: 13px;
+  background: rgba(17, 26, 54, 0.97);
+  color: var(--text);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  pointer-events: none;
+}
+
+.nav-tooltip > svg {
+  flex: 0 0 auto;
+  color: var(--blue);
+}
+
+.nav-tooltip > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nav-tooltip strong {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nav-tooltip small {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .nav-tooltip {
+    left: 0;
+    top: calc(100% + 10px);
+    margin-top: 0;
+  }
+}

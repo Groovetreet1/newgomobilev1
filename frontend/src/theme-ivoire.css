@@ -582,3 +582,14 @@
   background: #f1ede5;
   color: #141414;
 }
+
+/* Animated tool notification in light mode */
+[data-theme='ivoire'] .nav-tooltip {
+  background: #ffffff;
+  border-color: rgba(24, 24, 24, 0.14);
+  box-shadow: 0 16px 34px rgba(70, 52, 24, 0.18);
+}
+
+[data-theme='ivoire'] .nav-tooltip > svg {
+  color: #d2690e;
+}

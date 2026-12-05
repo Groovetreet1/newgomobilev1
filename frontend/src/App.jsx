@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import {
   ArrowRightLeft,
   Building2,
@@ -120,6 +120,7 @@ function BackendStatus({ status }) {
 
 function Shell({ user, onLogout, gomobileConfig }) {
   const [active, setActive] = useState('eqdom')
+  const [hoveredTool, setHoveredTool] = useState(null)
   const [status, setStatus] = useState('checking')
   const configured = Boolean(gomobileConfig?.configured)
   const available = configured ? TOOLS : TOOLS.filter((tool) => tool.id !== 'campaigns')
@@ -174,7 +175,10 @@ function Shell({ user, onLogout, gomobileConfig }) {
                 type="button"
                 className={`nav__item ${isActive ? 'nav__item--active' : ''}`}
                 onClick={() => setActive(tool.id)}
-                title={tool.label}
+                onMouseEnter={() => setHoveredTool(tool.id)}
+                onMouseLeave={() => setHoveredTool(null)}
+                onFocus={() => setHoveredTool(tool.id)}
+                onBlur={() => setHoveredTool(null)}
                 aria-label={tool.label}
               >
                 {isActive && (
@@ -187,6 +191,24 @@ function Shell({ user, onLogout, gomobileConfig }) {
                 <Icon size={18} className="nav__icon" aria-hidden="true" />
                 <span className="nav__label">{tool.label}</span>
                 <span className="nav__short">{tool.short}</span>
+                <AnimatePresence>
+                  {hoveredTool === tool.id && (
+                    <motion.span
+                      className="nav-tooltip"
+                      role="tooltip"
+                      initial={{ opacity: 0, x: -12, scale: 0.9 }}
+                      animate={{ opacity: 1, x: 0, scale: 1 }}
+                      exit={{ opacity: 0, x: -8, scale: 0.95 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                    >
+                      <Icon size={16} aria-hidden="true" />
+                      <span>
+                        <strong>{tool.label}</strong>
+                        <small>{tool.subtitle}</small>
+                      </span>
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
             )
           })}
