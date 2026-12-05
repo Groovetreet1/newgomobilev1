@@ -65,6 +65,7 @@ Des fichiers de démonstration sont fournis dans `samples/` pour essayer chaque 
 | Batch via dashboard admin | `POST /api/boa/report/batch` (`callSource=admin`) | Génération IN par campagne via la session admin, ZIP multi-batch |
 | Opérations API complètes | `POST /api/campaigns/api-operation` | `me`, `get_audience`, `find_audience_by_name`, `list_campaigns`, `find_campaign_by_name`, `get_campaign`, `list_calls`, `create_calls_export`, `get_calls_export`, `fetch_calls_export_records`, `disconnect` |
 | Helpers métier | `POST /api/agency/utility` | Appel contrôlé de toutes les fonctions pures restantes de `gomobile.py` |
+| Clé API persistante | `/api/gomobile/config*` | Enregistrement admin de la clé API GoMobile, réutilisée automatiquement par tous les outils ; suppression de la clé → onglet Campagnes masqué |
 
 > La clé API GoMobile est transmise par la requête et n'est jamais persistée sur le disque.
 
@@ -88,6 +89,13 @@ L'onglet **Administration** permet de :
 L'invité ouvre le lien, vérifie l'adresse e-mail, choisit son mot de passe et
 accède directement à l'application. Une invitation à la fois acceptée, révoquée
 ou expirée ne peut plus être utilisée.
+
+L'onglet **Administration** contient aussi la **clé API GoMobile** : une fois
+enregistrée dans `backend/storage/gomobile_settings.json`, elle est réutilisée
+automatiquement par les campagnes, le batch IN_REPORT/IN_SVI et tous les appels
+API — plus besoin de la ressaisir. Si l'administrateur la supprime, l'onglet
+**Campagnes GoMobile** disparaît de l'interface. Ce fichier fait partie de la
+sauvegarde `backend/storage` (droits 0600, exclu de git).
 
 Variables d'environnement du backend (voir `deploy/docker-compose.yml`) :
 

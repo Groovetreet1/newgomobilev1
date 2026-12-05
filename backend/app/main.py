@@ -20,6 +20,8 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from app.advanced import router as advanced_router
 from app.auth import router as auth_router, user_from_request
+from app.gomobile_config_api import router as gomobile_config_router
+from app.gomobile_settings import effective_base, effective_key
 from app.loader import BACKEND_DIR, core
 from gomobile_api import (
     GomobileAPI,
@@ -44,6 +46,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth_router)
+app.include_router(gomobile_config_router)
 app.include_router(advanced_router)
 
 
@@ -808,7 +811,8 @@ def _first(data: dict, *keys: str, default: Any = "") -> Any:
 
 
 def _make_api(api_key: str, api_base: str = "") -> GomobileAPI:
-    return GomobileAPI(api_key, api_base or "https://api.gomobile.ma/api")
+    # Empty credentials fall back to the key saved in the admin dashboard.
+    return GomobileAPI(effective_key(api_key), effective_base(api_base))
 
 
 def _to_hour(value: Any, fallback: float) -> dt_time:

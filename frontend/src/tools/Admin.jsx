@@ -4,15 +4,17 @@ import {
   CheckCheck,
   Clipboard,
   ExternalLink,
+  KeyRound,
   MailPlus,
   RefreshCw,
   ShieldCheck,
   Trash2,
   UserCog,
   Users,
+  Zap,
 } from 'lucide-react'
-import { get, postJson } from '../api.js'
-import { Field, Toggle } from '../components/Field.jsx'
+import { del, get, postJson } from '../api.js'
+import { Field, PasswordField, Toggle } from '../components/Field.jsx'
 import { useToast } from '../components/Toast.jsx'
 import { Chip, GhostButton, Notice, Panel, RunButton, SectionTitle } from '../components/ui.jsx'
 
@@ -38,19 +40,27 @@ export default function Admin() {
   const [expiresDays, setExpiresDays] = useState(7)
   const [sendEmail, setSendEmail] = useState(false)
   const [created, setCreated] = useState(null)
+  const [gomobile, setGomobile] = useState(null)
+  const [gomobileKey, setGomobileKey] = useState('')
+  const [gomobileBase, setGomobileBase] = useState('')
+  const [gomobileBusy, setGomobileBusy] = useState(false)
+  const [gomobileError, setGomobileError] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
-      const [usersData, invitesData, config] = await Promise.all([
+      const [usersData, invitesData, config, gomoConfig] = await Promise.all([
         get('/api/auth/users'),
         get('/api/auth/invites'),
         get('/api/auth/config'),
+        get('/api/gomobile/config'),
       ])
       setUsers(usersData.users || [])
       setInvites(invitesData.invites || [])
       setAllowRegistration(Boolean(config.allowRegistration))
+      setGomobile(gomoConfig)
+      setGomobileBase(gomoConfig.apiBase || '')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -108,6 +118,61 @@ export default function Admin() {
     }
   }
 
+  const configChanged = () => window.dispatchEvent(new CustomEvent('gomo-gomobile-config-changed'))
+
+  async function saveGomobile(event) {
+    event.preventDefault()
+    setGomobileBusy(true)
+    setGomobileError('')
+    try {
+      const data = await postJson('/api/gomobile/config', {
+        apiKey: gomobileKey.trim() || gomobile?.apiKey || '',
+        apiBase: gomobileBase.trim(),
+      })
+      setGomobile(data)
+      setGomobileKey('')
+      configChanged()
+      toast.success('Clé API enregistrée — connexion GoMobile permanente active.')
+    } catch (err) {
+      setGomobileError(err.message)
+    } finally {
+      setGomobileBusy(false)
+    }
+  }
+
+  async function testGomobile() {
+    setGomobileBusy(true)
+    setGomobileError('')
+    try {
+      const data = await postJson('/api/gomobile/config/test', {
+        apiKey: gomobileKey.trim(),
+        apiBase: gomobileBase.trim(),
+      })
+      toast.success(`${data.message}${data.user ? ` · ${data.user}` : ''}`)
+    } catch (err) {
+      setGomobileError(err.message)
+    } finally {
+      setGomobileBusy(false)
+    }
+  }
+
+  async function clearGomobile() {
+    setGomobileBusy(true)
+    try {
+      const data = await del('/api/gomobile/config')
+      setGomobile(data)
+      setGomobileKey('')
+      setGomobileBase('')
+      setGomobileError('')
+      configChanged()
+      toast.info('Clé supprimée — l’onglet Campagnes GoMobile est masqué.')
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setGomobileBusy(false)
+    }
+  }
+
   return (
     <div className="admin-stack">
       <Panel>
@@ -135,6 +200,68 @@ export default function Admin() {
             <span><strong>{invites.filter((item) => !item.accepted && !item.revoked).length}</strong> invitation(s) active(s)</span>
           </div>
         </div>
+      </Panel>
+
+      <Panel>
+        <SectionTitle
+          eyebrow="Connexion GoMobile"
+          title="Clé API GoMobile"
+          description="Enregistrée sur le serveur et réutilisée partout : plus besoin de la saisir dans chaque outil. L’onglet Campagnes GoMobile n’apparaît que si une clé est configurée."
+          action={
+            <span className={`section-badge ${gomobile?.configured ? 'section-badge--mint' : ''}`}>
+              <KeyRound size={14} /> {gomobile?.configured ? 'Connecté' : 'Non configuré'}
+            </span>
+          }
+        />
+
+        {gomobile?.configured && (
+          <Notice icon={CheckCheck} tone="mint">
+            Clé active {gomobile.maskedKey || ''} · base {gomobile.apiBase}
+          </Notice>
+        )}
+        {gomobileError && <Notice icon={ShieldCheck} tone="gold">{gomobileError}</Notice>}
+
+        <form className="form-grid form-grid--two" onSubmit={saveGomobile}>
+          <PasswordField
+            label="Clé API GoMobile"
+            icon={KeyRound}
+            value={gomobileKey}
+            onChange={(event) => setGomobileKey(event.target.value)}
+            placeholder={gomobile?.configured ? 'Laisser vide pour conserver la clé actuelle' : 'Clé API GoMobile'}
+            autoComplete="off"
+          />
+          <Field
+            label="URL de base"
+            icon={ExternalLink}
+            value={gomobileBase}
+            onChange={(event) => setGomobileBase(event.target.value)}
+            placeholder="https://api.gomobile.ma/api"
+          />
+          <div className="panel__actions">
+            <RunButton
+              type="submit"
+              loading={gomobileBusy}
+              icon={KeyRound}
+              loadingLabel="Enregistrement…"
+            >
+              Enregistrer la clé
+            </RunButton>
+            <GhostButton icon={Zap} onClick={testGomobile} disabled={gomobileBusy}>
+              Tester la connexion
+            </GhostButton>
+            {gomobile?.configured && (
+              <button
+                type="button"
+                className="btn btn--icon btn--danger"
+                onClick={clearGomobile}
+                disabled={gomobileBusy}
+                title="Supprimer la clé API"
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
+          </div>
+        </form>
       </Panel>
 
       <Panel>

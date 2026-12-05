@@ -99,7 +99,8 @@ Les données de `backend/storage` sont conservées (volume monté dans le conten
 ## 8. Sauvegardes
 
 Sauvegarder régulièrement **tout** le dossier `backend/storage` :
-comptes, secret de signature des tokens, invitations et fichiers générés.
+comptes, secret de signature des tokens, invitations, clé API GoMobile
+(`gomobile_settings.json`) et fichiers générés.
 
 ## Dépannage
 

@@ -101,3 +101,12 @@ export async function postJson(path, body, options = {}) {
   })
   return parseResponse(path, response)
 }
+
+export async function del(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    method: 'DELETE',
+    headers: authHeaders(options.headers || {}),
+  })
+  return parseResponse(path, response)
+}

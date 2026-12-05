@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   ArrowRightLeft,
@@ -117,10 +117,12 @@ function BackendStatus({ status }) {
   )
 }
 
-function Shell({ user, onLogout }) {
+function Shell({ user, onLogout, gomobileConfig }) {
   const [active, setActive] = useState('eqdom')
   const [status, setStatus] = useState('checking')
-  const tools = user?.isPrimaryAdmin ? [...TOOLS, ADMIN_TOOL] : TOOLS
+  const configured = Boolean(gomobileConfig?.configured)
+  const available = configured ? TOOLS : TOOLS.filter((tool) => tool.id !== 'campaigns')
+  const tools = user?.isPrimaryAdmin ? [...available, ADMIN_TOOL] : available
   const current = tools.find((tool) => tool.id === active) || tools[0]
   const CurrentView = current.component
 
@@ -143,7 +145,11 @@ function Shell({ user, onLogout }) {
   }, [])
 
   return (
-    <PipelineProvider navigate={setActive}>
+    <PipelineProvider
+      navigate={setActive}
+      initialApiKey={gomobileConfig?.apiKey || ''}
+      initialApiBase={gomobileConfig?.apiBase || ''}
+    >
       <div className="app">
       <Background />
 
@@ -230,6 +236,26 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [checking, setChecking] = useState(true)
   const [inviteToken, setInviteToken] = useState(inviteTokenFromUrl)
+  const [gomobileConfig, setGomobileConfig] = useState(null)
+
+  const refreshGomobileConfig = useCallback(async () => {
+    try {
+      setGomobileConfig(await get('/api/gomobile/config'))
+    } catch {
+      setGomobileConfig(null)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (user) refreshGomobileConfig()
+    else setGomobileConfig(null)
+  }, [user, refreshGomobileConfig])
+
+  useEffect(() => {
+    const changed = () => refreshGomobileConfig()
+    window.addEventListener('gomo-gomobile-config-changed', changed)
+    return () => window.removeEventListener('gomo-gomobile-config-changed', changed)
+  }, [refreshGomobileConfig])
 
   useEffect(() => {
     let cancelled = false
@@ -286,7 +312,7 @@ export default function App() {
 
   return (
     <ToastProvider>
-      <Shell user={user} onLogout={logout} />
+      <Shell user={user} onLogout={logout} gomobileConfig={gomobileConfig} />
     </ToastProvider>
   )
 }

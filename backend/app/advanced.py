@@ -22,6 +22,7 @@ from urllib.parse import quote, unquote
 import pandas as pd
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 
+from app.gomobile_settings import effective_base, effective_key
 from app.loader import BACKEND_DIR, core
 from gomobile_api import (
     CANONICAL_LIST_NAMES,
@@ -577,10 +578,9 @@ async def boa_report_batch(
 
             remote = []
             api = None
-            if apiKey.strip():
-                api = GomobileAPI(
-                    apiKey.strip(), apiBase.strip() or "https://api.gomobile.ma/api"
-                )
+            resolved_key = effective_key(apiKey)
+            if resolved_key:
+                api = GomobileAPI(resolved_key, effective_base(apiBase))
                 try:
                     remote = api.list_campaigns()
                 except Exception as exc:
@@ -997,8 +997,8 @@ def campaigns_prepare_from_boa(payload: dict) -> dict:
 def campaigns_check(payload: dict) -> dict:
     try:
         api = GomobileAPI(
-            str(payload.get("apiKey", "")),
-            str(payload.get("apiBase") or "https://api.gomobile.ma/api"),
+            effective_key(payload.get("apiKey", "")),
+            effective_base(payload.get("apiBase")),
         )
         rows = []
         for name in payload.get("names") or []:
@@ -1032,8 +1032,8 @@ def campaigns_run(payload: dict) -> dict:
     """Multi-list launch with the original options and an exportable report."""
     try:
         api = GomobileAPI(
-            str(payload.get("apiKey", "")),
-            str(payload.get("apiBase") or "https://api.gomobile.ma/api"),
+            effective_key(payload.get("apiKey", "")),
+            effective_base(payload.get("apiBase")),
         )
         lists = payload.get("lists") or []
         if not lists:
@@ -1286,8 +1286,8 @@ def campaigns_api_operation(payload: dict) -> dict:
     try:
         action = str(payload.get("action") or "")
         api = GomobileAPI(
-            str(payload.get("apiKey", "")),
-            str(payload.get("apiBase") or "https://api.gomobile.ma/api"),
+            effective_key(payload.get("apiKey", "")),
+            effective_base(payload.get("apiBase")),
         )
         identifier = str(payload.get("id") or "")
         name = str(payload.get("name") or "")

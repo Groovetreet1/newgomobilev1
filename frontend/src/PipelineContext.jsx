@@ -10,7 +10,9 @@ const PipelineContext = createContext(null)
  * AVT cleaning when the source files changed, so stale lists must not survive.
  * The API key is never written to storage either.
  */
-export function PipelineProvider({ children, navigate }) {
+const DEFAULT_API_BASE = 'https://api.gomobile.ma/api'
+
+export function PipelineProvider({ children, navigate, initialApiKey = '', initialApiBase = '' }) {
   const [boaLists, setBoaLists] = useState([])
 
   // Drop leftovers from an older version that used sessionStorage/localStorage.
@@ -25,7 +27,19 @@ export function PipelineProvider({ children, navigate }) {
   }, [])
 
   // Session state survives tool switches only (memory, no disk).
-  const [campaignSession, setCampaignSession] = useState({})
+  // The API key is seeded from the admin dashboard configuration.
+  const [campaignSession, setCampaignSession] = useState({
+    apiKey: initialApiKey,
+    apiBase: initialApiBase || DEFAULT_API_BASE,
+  })
+
+  useEffect(() => {
+    setCampaignSession((current) => ({
+      ...current,
+      apiKey: initialApiKey || '',
+      apiBase: initialApiBase || DEFAULT_API_BASE,
+    }))
+  }, [initialApiKey, initialApiBase])
 
   const persisted = (key, initial) => [
     campaignSession[key] === undefined ? initial : campaignSession[key],
