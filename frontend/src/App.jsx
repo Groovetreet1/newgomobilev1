@@ -174,6 +174,8 @@ function Shell({ user, onLogout, gomobileConfig }) {
                 type="button"
                 className={`nav__item ${isActive ? 'nav__item--active' : ''}`}
                 onClick={() => setActive(tool.id)}
+                title={tool.label}
+                aria-label={tool.label}
               >
                 {isActive && (
                   <motion.span
