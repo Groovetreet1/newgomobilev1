@@ -1,0 +1,212 @@
+[
+  {
+    "ancien": "8059",
+    "nouveau": "6725",
+    "libelle": "BGD JORF EL MELHA",
+    "libelle_lie": "ASSURANCES SADIK",
+    "region": "Rabat Tanger"
+  },
+  {
+    "ancien": "8058",
+    "nouveau": "6704",
+    "libelle": "BGD AGADIR CENTRE",
+    "libelle_lie": "TIMITAR",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "8049",
+    "nouveau": "6707",
+    "libelle": "BGD AIN SEBAA EX BGD BELLE VUE",
+    "libelle_lie": "YOUR ASSURANCES",
+    "region": "Grand Casablanca"
+  },
+  {
+    "ancien": "8040",
+    "nouveau": "6711",
+    "libelle": "BGD AIN TEKKI",
+    "libelle_lie": "ZGANI ASSURANCE",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "8039",
+    "nouveau": "6694",
+    "libelle": "BGD OURIKA",
+    "libelle_lie": "ASSURANCES LOUKMANE",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "8032",
+    "nouveau": "6723",
+    "libelle": "BGD ES-SEMARA",
+    "libelle_lie": "Assurance Lutas SARL",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "8031",
+    "nouveau": "6688",
+    "libelle": "BGD TINJDAD",
+    "libelle_lie": "ASSURANCES BELKASMI SARLAU",
+    "region": "Centre Oriental"
+  },
+  {
+    "ancien": "8030",
+    "nouveau": "6724",
+    "libelle": "BGD BOUJDOUR",
+    "libelle_lie": "JOSSOUR ASSURANCES",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "8029",
+    "nouveau": "6701",
+    "libelle": "BGD EL BOROUJ",
+    "libelle_lie": "MONDIAL ASSURANCES ISSAM",
+    "region": "Grand Casablanca"
+  },
+  {
+    "ancien": "8028",
+    "nouveau": "6735",
+    "libelle": "BGD Loudaya",
+    "libelle_lie": "ASSURANCE SOROUR LOUDAYA",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "8020",
+    "nouveau": "6720",
+    "libelle": "BGD AROUI",
+    "libelle_lie": "DERAYAH ASSURANCE & CONSEIL",
+    "region": "Centre Oriental"
+  },
+  {
+    "ancien": "8019",
+    "nouveau": "6740",
+    "libelle": "BGD OULD ZIDOUH",
+    "libelle_lie": "ASSURANCE OULED BRAHIM",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "8017",
+    "nouveau": "6683",
+    "libelle": "BGD AIN HARROUDA",
+    "libelle_lie": "Luxora Assurance SARLAU",
+    "region": "Grand Casablanca"
+  },
+  {
+    "ancien": "8014",
+    "nouveau": "6742",
+    "libelle": "BGD MOHAMMEDIA",
+    "libelle_lie": "Empreinte assurance SARLAU",
+    "region": "Grand Casablanca"
+  },
+  {
+    "ancien": "8007",
+    "nouveau": "6721",
+    "libelle": "BGD MEDIONNA",
+    "libelle_lie": "ASSURANCE LA PERLE",
+    "region": "Grand Casablanca"
+  },
+  {
+    "ancien": "7995",
+    "nouveau": "6690",
+    "libelle": "BGD CASABLANCA BOURGOGNE",
+    "libelle_lie": "MTB ASSURANCES",
+    "region": "Grand Casablanca"
+  },
+  {
+    "ancien": "7992",
+    "nouveau": "6750",
+    "libelle": "BGD AGADIR HAY SALAM",
+    "libelle_lie": "ASSURANCES FOUNTY",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "7991",
+    "nouveau": "6705",
+    "libelle": "BGD T DEROUA",
+    "libelle_lie": "ATTARADI ASSURANCES SARLAU",
+    "region": "Grand Casablanca"
+  },
+  {
+    "ancien": "7990",
+    "nouveau": "6703",
+    "libelle": "BGD BIR JDID",
+    "libelle_lie": "ASSURANCE MJAI",
+    "region": "Grand Casablanca"
+  },
+  {
+    "ancien": "7989",
+    "nouveau": "6680",
+    "libelle": "BGD Tamansourt",
+    "libelle_lie": "ASSURANCE SOROUR SARLAU",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "7986",
+    "nouveau": "6749",
+    "libelle": "BGD LAQLIAA",
+    "libelle_lie": "IJIOUI ASSURANCES",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "7985",
+    "nouveau": "6691",
+    "libelle": "BGD ERFOUD",
+    "libelle_lie": "BARJI MULTISERVICES SARLAU",
+    "region": "Centre Oriental"
+  },
+  {
+    "ancien": "7982",
+    "nouveau": "6702",
+    "libelle": "BGD HAD SOUALEM",
+    "libelle_lie": "ALOMRANE ASSURANCES SARLAU",
+    "region": "Grand Casablanca"
+  },
+  {
+    "ancien": "7979",
+    "nouveau": "6719",
+    "libelle": "BGD DAKHLA",
+    "libelle_lie": "CMB ASSURANCES",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "7977",
+    "nouveau": "6709",
+    "libelle": "BGD AMIZMIZ",
+    "libelle_lie": "AMIZMIZ ASSURANCE",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "7925",
+    "nouveau": "6665",
+    "libelle": "BGD SIDI BIBI",
+    "libelle_lie": "GHOUDAIGUI ASSURANCE",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "7924",
+    "nouveau": "6684",
+    "libelle": "BGD SOCOMA",
+    "libelle_lie": "LES ASSURANCES UNIES",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "7899",
+    "nouveau": "6686",
+    "libelle": "BGD INEZGANE",
+    "libelle_lie": "ASSURANCE TONAROUZ SARL AU",
+    "region": "Grand Sud"
+  },
+  {
+    "ancien": "7872",
+    "nouveau": "6710",
+    "libelle": "BGD FARKHANA",
+    "libelle_lie": "ASSURANCES KOUBAA MORAD",
+    "region": "Centre Oriental"
+  },
+  {
+    "ancien": "7800",
+    "nouveau": "6682",
+    "libelle": "BGD ER RICH",
+    "libelle_lie": "ASSURANCES BELFADIL SARL",
+    "region": "Centre Oriental"
+  }
+]

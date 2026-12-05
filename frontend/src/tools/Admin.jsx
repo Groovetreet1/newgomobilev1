@@ -1,0 +1,321 @@
+import { useCallback, useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import {
+  CheckCheck,
+  Clipboard,
+  ExternalLink,
+  MailPlus,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+  UserCog,
+  Users,
+} from 'lucide-react'
+import { get, postJson } from '../api.js'
+import { Field, Toggle } from '../components/Field.jsx'
+import { useToast } from '../components/Toast.jsx'
+import { Chip, GhostButton, Notice, Panel, RunButton, SectionTitle } from '../components/ui.jsx'
+
+const dateLabel = (value) => {
+  if (!value) return '—'
+  return new Date(Number(value) * 1000).toLocaleDateString('fr-FR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
+}
+
+export default function Admin() {
+  const toast = useToast()
+  const [users, setUsers] = useState([])
+  const [invites, setInvites] = useState([])
+  const [allowRegistration, setAllowRegistration] = useState(true)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [email, setEmail] = useState('')
+  const [name, setName] = useState('')
+  const [expiresDays, setExpiresDays] = useState(7)
+  const [sendEmail, setSendEmail] = useState(false)
+  const [created, setCreated] = useState(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const [usersData, invitesData, config] = await Promise.all([
+        get('/api/auth/users'),
+        get('/api/auth/invites'),
+        get('/api/auth/config'),
+      ])
+      setUsers(usersData.users || [])
+      setInvites(invitesData.invites || [])
+      setAllowRegistration(Boolean(config.allowRegistration))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  async function createInvite(event) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      const data = await postJson('/api/auth/invite', {
+        email,
+        name,
+        expiresDays: Number(expiresDays) || 7,
+        sendEmail,
+      })
+      setCreated(data)
+      setInvites((current) => [data.invite, ...current])
+      setEmail('')
+      setName('')
+      toast.success(
+        data.emailSent
+          ? 'Invitation créée et envoyée par e-mail.'
+          : 'Invitation créée — copiez le lien pour l’envoyer.',
+      )
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function revoke(token) {
+    try {
+      const data = await postJson(`/api/auth/invites/${encodeURIComponent(token)}/revoke`, {})
+      setInvites((current) => current.map((item) => (item.token === token ? data.invite : item)))
+      toast.info('Invitation révoquée.')
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }
+
+  async function copyLink(link) {
+    try {
+      await navigator.clipboard.writeText(new URL(link, window.location.origin).href)
+      toast.success('Lien copié dans le presse-papiers.')
+    } catch {
+      toast.error('Copie impossible — sélectionnez le lien manuellement.')
+    }
+  }
+
+  return (
+    <div className="admin-stack">
+      <Panel>
+        <SectionTitle
+          eyebrow="Administration"
+          title="Comptes & invitations"
+          description="Créez un compte par invitation : l’utilisateur reçoit un lien, choisit son mot de passe puis accède au projet."
+          action={<span className="section-badge section-badge--mint"><ShieldCheck size={14} /> Admin</span>}
+        />
+
+        {error && <Notice icon={ShieldCheck} tone="gold">{error}</Notice>}
+
+        <Notice icon={ShieldCheck} tone="info">
+          Inscription publique {allowRegistration ? 'activée' : 'désactivée'} — Définissez
+          ALLOW_PUBLIC_REGISTER=0 dans l’environnement du backend pour n’autoriser que les invitations.
+        </Notice>
+
+        <div className="admin-stats">
+          <div className="admin-stat">
+            <Users size={17} />
+            <span><strong>{users.length}</strong> compte(s)</span>
+          </div>
+          <div className="admin-stat">
+            <MailPlus size={17} />
+            <span><strong>{invites.filter((item) => !item.accepted && !item.revoked).length}</strong> invitation(s) active(s)</span>
+          </div>
+        </div>
+      </Panel>
+
+      <Panel>
+        <SectionTitle
+          eyebrow="Étape 1"
+          title="Inviter un utilisateur"
+          description="Le lien est affiché ci-dessous ; envoyez-le par e-mail (ou cochez « Envoyer par e-mail » si SMTP est configuré)."
+        />
+        <form className="form-grid form-grid--two" onSubmit={createInvite}>
+          <Field
+            label="Adresse e-mail"
+            icon={MailPlus}
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="collaborateur@exemple.com"
+            required
+          />
+          <Field
+            label="Nom affiché (optionnel)"
+            icon={UserCog}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Nom de l’utilisateur"
+          />
+          <Field
+            label="Expiration du lien (jours)"
+            type="number"
+            min={1}
+            max={30}
+            value={expiresDays}
+            onChange={(event) => setExpiresDays(event.target.value)}
+          />
+          <Toggle
+            label="Envoyer par e-mail"
+            description="Nécessite SMTP_HOST dans l’environnement du backend."
+            checked={sendEmail}
+            onChange={setSendEmail}
+          />
+          <div className="panel__actions">
+            <RunButton
+              type="submit"
+              loading={busy}
+              icon={MailPlus}
+              loadingLabel="Création de l’invitation…"
+            >
+              Créer l’invitation
+            </RunButton>
+            <GhostButton icon={RefreshCw} onClick={load} disabled={loading}>
+              Actualiser
+            </GhostButton>
+          </div>
+        </form>
+
+        <AnimatePresence>
+          {created && (
+            <motion.div
+              className="invite-created"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
+              <CheckCheck size={17} />
+              <div>
+                <strong>Invitation prête pour {created.invite.email}</strong>
+                <code>{new URL(created.link, window.location.origin).href}</code>
+              </div>
+              <button type="button" className="btn btn--ghost" onClick={() => copyLink(created.link)}>
+                <Clipboard size={15} /> Copier
+              </button>
+              <a className="btn btn--ghost" href={created.link} target="_blank" rel="noreferrer">
+                <ExternalLink size={15} /> Ouvrir
+              </a>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Panel>
+
+      <Panel>
+        <SectionTitle
+          eyebrow="Étape 2"
+          title="Invitations en cours"
+          description="Une invitation peut être révoquée à tout moment, même après création du lien."
+          action={<span className="section-badge">{invites.length}</span>}
+        />
+        {invites.length === 0 ? (
+          <p className="table-empty">Aucune invitation pour le moment.</p>
+        ) : (
+          <div className="data-table admin-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>E-mail</th>
+                  <th>Nom</th>
+                  <th>Expire le</th>
+                  <th>Statut</th>
+                  <th>Lien</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {invites.map((invite) => (
+                  <tr key={invite.token}>
+                    <td>{invite.email}</td>
+                    <td>{invite.name || '—'}</td>
+                    <td>{dateLabel(invite.expiresAt)}</td>
+                    <td>
+                      {invite.revoked ? <Chip tone="red">Révoquée</Chip>
+                        : invite.accepted ? <Chip tone="mint">Acceptée</Chip>
+                          : Number(invite.expiresAt) < Date.now() / 1000
+                            ? <Chip tone="gold">Expirée</Chip>
+                            : <Chip tone="blue">Active</Chip>}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => copyLink(invite.token ? `/invite/${invite.token}` : '')}
+                        title="Copier le lien d’invitation"
+                      >
+                        <Clipboard size={14} /> Copier
+                      </button>
+                    </td>
+                    <td>
+                      {!invite.revoked && (
+                        <button
+                          type="button"
+                          className="btn btn--icon btn--danger"
+                          onClick={() => revoke(invite.token)}
+                          title="Révoquer l’invitation"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+
+      <Panel>
+        <SectionTitle
+          eyebrow="Étape 3"
+          title="Comptes créés"
+          description="Tous les utilisateurs ayant accès à GoMobile Studio."
+          action={<span className="section-badge">{users.length}</span>}
+        />
+        {users.length === 0 ? (
+          <p className="table-empty">Aucun compte.</p>
+        ) : (
+          <div className="data-table admin-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>E-mail</th>
+                  <th>Rôle</th>
+                  <th>Créé le</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((user) => (
+                  <tr key={user.email}>
+                    <td>{user.name || '—'}</td>
+                    <td>{user.email}</td>
+                    <td>
+                      <Chip tone={user.role === 'admin' ? 'violet' : 'blue'}>
+                        {user.role === 'admin' ? 'Administrateur' : 'Utilisateur'}
+                      </Chip>
+                    </td>
+                    <td>{dateLabel(user.createdAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Panel>
+    </div>
+  )
+}

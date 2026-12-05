@@ -1,0 +1,36 @@
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    container_name: gomo-studio-backend
+    restart: unless-stopped
+    volumes:
+      - ../backend/storage:/app/storage
+    environment:
+      # Sole permanent administrator (admin dashboard is visible only to this e-mail)
+      PRIMARY_ADMIN_EMAIL: ${PRIMARY_ADMIN_EMAIL:-abdellah.elmahfoudy@gomobile.ma}
+      # Absolute public URL used in invitation e-mails (e.g. https://studio.gomobile.ma)
+      APP_BASE_URL: ${APP_BASE_URL:-}
+      # Set to 0 to allow access by invitation only
+      ALLOW_PUBLIC_REGISTER: ${ALLOW_PUBLIC_REGISTER:-1}
+      # Optional SMTP for sending invitation links automatically
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_TLS: ${SMTP_TLS:-1}
+    expose:
+      - "8000"
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+    container_name: gomo-studio-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
