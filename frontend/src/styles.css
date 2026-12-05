@@ -2787,3 +2787,18 @@ textarea.field__control {
   background: rgba(255, 255, 255, 0.08);
   border-color: var(--border-strong);
 }
+
+/* ---------- centered page content on wide screens ---------- */
+
+.content {
+  width: 100%;
+  margin: 0 auto;
+}
+
+/* Align the header with the centered content on large screens. */
+@media (min-width: 901px) {
+  .topbar {
+    padding-left: max(36px, calc((100% - 1460px) / 2 + 36px));
+    padding-right: max(36px, calc((100% - 1460px) / 2 + 36px));
+  }
+}
