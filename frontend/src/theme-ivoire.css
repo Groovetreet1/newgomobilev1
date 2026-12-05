@@ -614,3 +614,9 @@
   border-color: rgba(233, 121, 27, 0.32);
   box-shadow: 0 2px 8px rgba(70, 52, 24, 0.1);
 }
+
+/* Table wrapper in light mode */
+[data-theme='ivoire'] .data-table {
+  background: #ffffff;
+  border-color: rgba(24, 24, 24, 0.1);
+}
