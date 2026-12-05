@@ -2774,3 +2774,16 @@ textarea.field__control {
     margin-top: 0;
   }
 }
+
+/* ---------- compact tab bar ---------- */
+
+.tool > .tabs {
+  align-self: flex-start;
+}
+
+.tabs {
+  padding: 5px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--border-strong);
+}
