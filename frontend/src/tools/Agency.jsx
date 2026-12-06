@@ -747,7 +747,7 @@ export default function Agency() {
                     </Panel>
                   )}
 
-                  {result.report && (
+                  {isRma && result.report && (
                     <Panel>
                       <SectionTitle
                         eyebrow="Rapport après traitement"
