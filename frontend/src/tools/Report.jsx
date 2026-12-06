@@ -3,9 +3,13 @@ import { AnimatePresence, motion } from 'framer-motion'
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
   CalendarDays,
+  Check,
   CheckCheck,
   ChevronDown,
+  Download,
   FileBarChart2,
   Globe2,
   Hash,
@@ -29,6 +33,7 @@ import {
   Chip,
   EmptyState,
   ErrorState,
+  GhostButton,
   LoadingState,
   Notice,
   Panel,
@@ -133,6 +138,52 @@ function PreviewBlock({ label, filename, content }) {
   )
 }
 
+const BATCH_STEPS = [
+  { number: 1, label: 'Fichiers OUT', icon: FileBarChart2 },
+  { number: 2, label: 'Session admin', icon: ShieldCheck },
+  { number: 3, label: 'Génération', icon: Play },
+  { number: 4, label: 'Téléchargement', icon: Download },
+]
+
+function ReportStepper({ step, onNavigate, ready }) {
+  return (
+    <motion.div className="stepper report-stepper" variants={listVariants}>
+      {BATCH_STEPS.map((item, index) => {
+        const Icon = item.icon
+        const active = step === item.number
+        const done = item.number < step
+        const reachable = item.number <= step || (item.number === 2 && ready)
+        return (
+          <div className="stepper__item" key={item.number}>
+            <button
+              type="button"
+              className={`stepper__btn ${active ? 'stepper__btn--active' : ''} ${done ? 'stepper__btn--done' : ''}`}
+              disabled={!reachable}
+              onClick={() => reachable && onNavigate(item.number)}
+            >
+              {active && (
+                <motion.span
+                  layoutId="report-step-pill"
+                  className="stepper__pill"
+                  transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                />
+              )}
+              <span className="stepper__circle">{done ? <Check size={15} /> : <Icon size={16} />}</span>
+              <span className="stepper__text">
+                <small>Étape {item.number}</small>
+                <strong>{item.label}</strong>
+              </span>
+            </button>
+            {index < BATCH_STEPS.length - 1 && (
+              <span className={`stepper__line ${done ? 'stepper__line--done' : ''}`} />
+            )}
+          </div>
+        )
+      })}
+    </motion.div>
+  )
+}
+
 export default function Report() {
   const [mode] = useState('batch')
 
@@ -172,6 +223,7 @@ export default function Report() {
   const [batchResult, setBatchResult] = useState(null)
   const [batchError, setBatchError] = useState('')
   const [expandedCampaigns, setExpandedCampaigns] = useState([])
+  const [batchStep, setBatchStep] = useState(1)
 
   // ── Mode admin GoMobile ────────────────────────────────────────────────────
   const [adminOpen, setAdminOpen] = useState(false)
@@ -274,6 +326,7 @@ export default function Report() {
       form.append('campaignIds', batchCampaignIds)
       const data = await postForm('/api/boa/report/batch', form)
       setBatchResult(data)
+      setBatchStep(4)
       setExpandedCampaigns([])
       toast.success(`${data.campaigns?.length || 0} campagne(s) générée(s).`)
     } catch (err) {
@@ -596,6 +649,21 @@ export default function Report() {
           </motion.div>
         ) : (
           <motion.div className="report-stack" key="batch" variants={MODE_VARIANTS} initial="hidden" animate="show" exit="exit">
+            <ReportStepper
+              step={batchStep}
+              ready={readyPairs.length > 0}
+              onNavigate={setBatchStep}
+            />
+            <AnimatePresence mode="wait">
+            {batchStep === 1 && (
+              <motion.div
+                className="report-step"
+                key="report-step-1"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+              >
             <Panel className="panel--compact">
               <SectionTitle
                 eyebrow="Étape 1 / 3"
@@ -669,7 +737,27 @@ export default function Report() {
                 )}
               </AnimatePresence>
             </Panel>
+            <div className="panel__actions panel__actions--end">
+              <RunButton
+                icon={ArrowRight}
+                disabled={!readyPairs.length}
+                onClick={() => setBatchStep(2)}
+              >
+                Suivant
+              </RunButton>
+            </div>
+              </motion.div>
+            )}
 
+            {batchStep === 2 && (
+              <motion.div
+                className="report-step"
+                key="report-step-2"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+              >
             <Panel>
               <SectionTitle
                 eyebrow="Étape 2 / 3"
@@ -755,7 +843,26 @@ export default function Report() {
                 </div>
                 )}
             </Panel>
+            <div className="panel__actions">
+              <GhostButton icon={ArrowLeft} onClick={() => setBatchStep(1)}>
+                Précédent
+              </GhostButton>
+              <RunButton icon={ArrowRight} onClick={() => setBatchStep(3)}>
+                Suivant
+              </RunButton>
+            </div>
+              </motion.div>
+            )}
 
+            {batchStep === 3 && (
+              <motion.div
+                className="report-step"
+                key="report-step-3"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+              >
             <Panel>
               <SectionTitle
                 eyebrow="Étape 3 / 3"
@@ -927,7 +1034,25 @@ export default function Report() {
                 </motion.div>
               )}
 
-              {!batchLoading && !batchError && batchResult && (
+              <div className="panel__actions">
+                <GhostButton icon={ArrowLeft} onClick={() => setBatchStep(2)}>
+                  Précédent
+                </GhostButton>
+              </div>
+              </AnimatePresence>
+              </motion.div>
+            )}
+
+            {batchStep === 4 && (
+              <motion.div
+                className="report-step"
+                key="report-step-4"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+              >
+              {batchResult && (
                 <motion.div
                   key="batch-result"
                   className="tool__result"
@@ -1053,6 +1178,21 @@ export default function Report() {
                   </Panel>
                 </motion.div>
               )}
+
+              <div className="panel__actions panel__actions--end">
+                <GhostButton
+                  icon={ArrowLeft}
+                  onClick={() => {
+                    setBatchResult(null)
+                    setBatchError('')
+                    setBatchStep(1)
+                  }}
+                >
+                  Nouvelle génération
+                </GhostButton>
+              </div>
+              </motion.div>
+            )}
             </AnimatePresence>
           </motion.div>
         )}

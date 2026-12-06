@@ -2918,3 +2918,13 @@ textarea.field__control {
   flex-direction: column;
   gap: 18px;
 }
+
+.report-step {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.report-stepper {
+  margin-bottom: 2px;
+}
