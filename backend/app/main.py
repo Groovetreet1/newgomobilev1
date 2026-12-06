@@ -312,6 +312,10 @@ async def eqdom_process(file: UploadFile = File(...), mode: str = Form("appel"))
             total_mask = stats_df["Feuille"].astype(str).str.upper() == "TOTAL"
             stats_df.loc[total_mask, column] = int(sum(sms_removed.values()))
             stats_df.loc[total_mask, "Lignes valides"] = sum(len(f) for f in processed.values())
+            stats_df.loc[total_mask, "Lignes non valides"] = (
+                stats_df.loc[total_mask, "Lignes originales"]
+                - stats_df.loc[total_mask, "Lignes valides"]
+            )
 
         combined = core["build_combined_excel"](processed)
         date_compact = datetime.now().strftime("%d%m%Y")
