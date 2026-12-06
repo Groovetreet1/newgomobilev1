@@ -2939,3 +2939,11 @@ textarea.field__control {
 .campaign-step {
   gap: 18px;
 }
+
+/* Flex stacks so the 18px gap actually applies */
+.campaign-step,
+.agency-step {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}

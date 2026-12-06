@@ -447,7 +447,7 @@ export default function Agency() {
         {activeTab === 'process' && (
           <motion.div
             key="process"
-            variants={TAB_VARIANTS}
+            className="agency-step" variants={TAB_VARIANTS}
             initial="hidden"
             animate="show"
             exit="exit"
@@ -678,7 +678,7 @@ export default function Agency() {
         {activeTab === 'analysis' && (
           <motion.div
             key="analysis"
-            variants={TAB_VARIANTS}
+            className="agency-step" variants={TAB_VARIANTS}
             initial="hidden"
             animate="show"
             exit="exit"
@@ -950,7 +950,7 @@ export default function Agency() {
         {activeTab === 'mapping' && (
           <motion.div
             key="mapping"
-            variants={TAB_VARIANTS}
+            className="agency-step" variants={TAB_VARIANTS}
             initial="hidden"
             animate="show"
             exit="exit"
