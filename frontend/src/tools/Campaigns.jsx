@@ -812,7 +812,7 @@ export default function Campaigns() {
 
       <AnimatePresence mode="wait">
         {step === 1 && (
-          <motion.div key="step-1" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
+          <motion.div key="step-1" className="campaign-step" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
             <Panel>
               <SectionTitle
                 eyebrow="Étape 1 sur 5"
@@ -871,7 +871,7 @@ export default function Campaigns() {
             </Panel>
 
             {boaLists.length > 0 && (
-              <Panel style={{ marginTop: 18 }}>
+              <Panel>
                 <SectionTitle
                   eyebrow="Depuis AVT → APT"
                   title={`${boaLists.length} liste(s) prête(s) pour les campagnes`}
@@ -911,7 +911,7 @@ export default function Campaigns() {
               </Panel>
             )}
 
-            <Panel style={{ marginTop: 18 }}>
+            <Panel>
               <SectionTitle
                 eyebrow="Ressources du compte"
                 title="Charger le catalogue"
@@ -1051,7 +1051,7 @@ export default function Campaigns() {
         )}
 
         {step === 2 && (
-          <motion.div key="step-2" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
+          <motion.div key="step-2" className="campaign-step" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
             <Panel className="panel--compact">
               <SectionTitle
                 eyebrow="Étape 2 sur 5"
@@ -1173,7 +1173,7 @@ export default function Campaigns() {
         )}
 
         {step === 3 && (
-          <motion.div key="step-3" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
+          <motion.div key="step-3" className="campaign-step" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
             <Panel>
               <SectionTitle
                 eyebrow="Étape 3 sur 5"
@@ -1254,7 +1254,7 @@ export default function Campaigns() {
         )}
 
         {step === 4 && (
-          <motion.div key="step-4" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
+          <motion.div key="step-4" className="campaign-step" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
             <Panel className="panel--compact">
               <SectionTitle
                 eyebrow="Étape 4 sur 5"
@@ -1370,7 +1370,7 @@ export default function Campaigns() {
         )}
 
         {step === 5 && (
-          <motion.div key="step-5" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
+          <motion.div key="step-5" className="campaign-step" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
             <Panel>
               <SectionTitle
                 eyebrow="Étape 5 sur 5"

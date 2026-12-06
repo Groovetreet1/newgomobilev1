@@ -2928,3 +2928,14 @@ textarea.field__control {
 .report-stepper {
   margin-bottom: 2px;
 }
+
+/* ---------- uniform spacing between all cards ---------- */
+
+.tool,
+.tool__result,
+.admin-stack,
+.report-stack,
+.report-step,
+.campaign-step {
+  gap: 18px;
+}
