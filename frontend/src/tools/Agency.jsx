@@ -956,25 +956,6 @@ export default function Agency() {
             exit="exit"
           >
             <Panel>
-              <SectionTitle
-                eyebrow="Configuration"
-                title="Mapping des agences"
-                description="Modifiez les correspondances d’agences et de codes utilisées lors des traitements."
-                action={
-                  <span className="section-badge section-badge--mint">
-                    <Map size={14} /> Persistant
-                  </span>
-                }
-              />
-              {mapping?.agencyFile && (
-                <div className="info-chips">
-                  <span className="info-chip"><span>Agences</span><strong>{textValue(mapping.agencyFile)}</strong></span>
-                  <span className="info-chip"><span>Codes</span><strong>{textValue(mapping.codesFile)}</strong></span>
-                </div>
-              )}
-            </Panel>
-
-            <Panel>
               <button
                 type="button"
                 className="result-heading"
