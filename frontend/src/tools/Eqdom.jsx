@@ -154,7 +154,7 @@ export default function Eqdom() {
               />
               {result?.mode === 'sms' && (
                 <Notice icon={MessageSquare} tone="mint">
-                  Mode SMS : les numéros 05 ont été supprimés. Fichiers ZIP : EQDOM_MRKG_FIC_SMS_SEGEMENT{N}_{date}.
+                  Mode SMS : les numéros 05 ont été supprimés. Fichiers ZIP : EQDOM_MRKG_FIC_SMS_SEGEMENT1_DATE.xlsx, SEGEMENT2_DATE.xlsx, …
                 </Notice>
               )}
               {total?.Remarque && (
