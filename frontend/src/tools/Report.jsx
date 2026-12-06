@@ -163,8 +163,11 @@ export default function Report() {
   const [adminValidation, setAdminValidation] = useState(null)
   const [validatingAdmin, setValidatingAdmin] = useState(false)
   const [adminFieldsOpen, setAdminFieldsOpen] = useState(false)
-  const [batchAudioDuration, setBatchAudioDuration] = useState('25')
-  const [batchTreatmentDate, setBatchTreatmentDate] = useState('')
+  const [batchAudioDuration, setBatchAudioDuration] = useState('50')
+  const [batchTreatmentDate, setBatchTreatmentDate] = useState(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  })
   const [batchLoading, setBatchLoading] = useState(false)
   const [batchResult, setBatchResult] = useState(null)
   const [batchError, setBatchError] = useState('')
@@ -261,7 +264,7 @@ export default function Report() {
       batchOutFiles.forEach((file) => form.append('outFiles', file))
       batchCallFiles.forEach((file) => form.append('callFiles', file))
       form.append('audioDuration', batchAudioDuration)
-      form.append('treatmentDate', batchTreatmentDate)
+      form.append('treatmentDate', batchTreatmentDate.replaceAll('-', '.'))
       form.append('callSource', batchCallSource)
       form.append('apiKey', batchApiKey)
       form.append('apiBase', batchApiBase.trim() || 'https://api.gomobile.ma/api')
@@ -592,7 +595,7 @@ export default function Report() {
             </AnimatePresence>
           </motion.div>
         ) : (
-          <motion.div key="batch" variants={MODE_VARIANTS} initial="hidden" animate="show" exit="exit">
+          <motion.div className="report-stack" key="batch" variants={MODE_VARIANTS} initial="hidden" animate="show" exit="exit">
             <Panel className="panel--compact">
               <SectionTitle
                 eyebrow="Étape 1 / 3"
@@ -685,6 +688,7 @@ export default function Report() {
               <button
                   type="button"
                   className="result-heading"
+                  style={{ marginTop: 16 }}
                   onClick={() => setAdminFieldsOpen((value) => !value)}
                 >
                   <span className="result-heading__icon"><ShieldCheck size={18} /></span>
@@ -765,17 +769,17 @@ export default function Report() {
                   type="number"
                   min="0"
                   step="0.5"
-                  placeholder="Ex. 25"
+                  placeholder="Ex. 50"
                   value={batchAudioDuration}
                   onChange={(event) => setBatchAudioDuration(event.target.value)}
                 />
                 <Field
                   label="Date de traitement"
                   icon={CalendarDays}
-                  placeholder="2026.12.04"
+                  type="date"
                   value={batchTreatmentDate}
                   onChange={(event) => setBatchTreatmentDate(event.target.value)}
-                  hint="Laissez vide pour utiliser la date du jour"
+                  hint="J0 par défaut — ajustable"
                 />
               </div>
               <div className="panel__actions">

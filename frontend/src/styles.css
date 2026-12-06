@@ -2910,3 +2910,11 @@ textarea.field__control {
 [data-theme='ivoire'] .file-chip__toggle > svg:first-child {
   color: #d2690e;
 }
+
+/* ---------- IN_REPORT / IN_SVI stacked panels ---------- */
+
+.report-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
