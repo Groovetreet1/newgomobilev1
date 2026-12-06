@@ -259,23 +259,86 @@ def tools() -> dict:
 # 1. EQDOM Marketing
 # --------------------------------------------------------------------------- #
 
+def _eqdom_sms_filter(processed: dict[str, Any]) -> tuple[dict, dict]:
+    """SMS: drop numbers starting with 05 (keep mobile 06/07 only)."""
+    result: dict[str, Any] = {}
+    removed: dict[str, int] = {}
+    for name, frame in processed.items():
+        if "telephone" not in frame.columns:
+            result[name] = frame
+            removed[str(name)] = 0
+            continue
+        def _digits(value: Any) -> str:
+            digits = re.sub(r"\D", "", str(value or ""))
+            if digits.startswith("212") and len(digits) >= 11:
+                digits = "0" + digits[3:]
+            return digits
+        mask = frame["telephone"].astype(str).map(_digits).str.startswith("05")
+        removed[str(name)] = int(mask.sum())
+        result[name] = frame[~mask].copy()
+    return result, removed
+
+
+def _eqdom_zip(processed: dict, name_template: str) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for index, (sheet_name, frame) in enumerate(processed.items(), start=1):
+            excel = io.BytesIO()
+            with pd.ExcelWriter(excel, engine="xlsxwriter") as writer:
+                frame.to_excel(writer, index=False, sheet_name=str(sheet_name)[:31])
+            archive.writestr(name_template.format(n=index), excel.getvalue())
+    buffer.seek(0)
+    return buffer.getvalue()
+
+
 @app.post("/api/eqdom/process")
-async def eqdom_process(file: UploadFile = File(...)) -> dict:
+async def eqdom_process(file: UploadFile = File(...), mode: str = Form("appel")) -> dict:
     try:
+        mode_clean = (mode or "appel").strip().lower()
         content = await file.read()
         processed, stats_df = core["traiter_classeur"](io.BytesIO(content))
+
+        sms_removed: dict[str, int] = {}
+        if mode_clean == "sms":
+            processed, sms_removed = _eqdom_sms_filter(processed)
+            column = "SMS 05 supprimés"
+            stats_df[column] = stats_df["Feuille"].astype(str).map(sms_removed).fillna(0).astype(int)
+            for name, frame in processed.items():
+                mask = stats_df["Feuille"].astype(str) == str(name)
+                stats_df.loc[mask, "Lignes valides"] = len(frame)
+                stats_df.loc[mask, "Lignes non valides"] = (
+                    stats_df.loc[mask, "Lignes originales"] - len(frame)
+                )
+            total_mask = stats_df["Feuille"].astype(str).str.upper() == "TOTAL"
+            stats_df.loc[total_mask, column] = int(sum(sms_removed.values()))
+            stats_df.loc[total_mask, "Lignes valides"] = sum(len(f) for f in processed.values())
+
         combined = core["build_combined_excel"](processed)
-        zipped = core["build_zip"](processed)
+        date_compact = datetime.now().strftime("%d%m%Y")
+        if mode_clean == "sms":
+            zipped = _eqdom_zip(
+                processed,
+                f"EQDOM_MRKG_FIC_SMS_SEGEMENT{{n}}_{date_compact}.xlsx",
+            )
+            excel_name = "EQDOM_MRKG_FIC_SMS_SEGEMENT.xlsx"
+            zip_name = f"EQDOM_MRKG_FIC_SMS_SEGMENTS_{date_compact}.zip"
+        else:
+            zipped = core["build_zip"](processed)
+            excel_name = "EQDOM_RECOUV_FIC_SEGEMENT.xlsx"
+            zip_name = "EQDOM_RECOUV_FIC_SEGMENTS.zip"
+
         return {
             "ok": True,
+            "mode": mode_clean,
+            "smsRemoved": sms_removed,
             "sheets": [
                 {"name": str(name), **df_preview(df, 10)}
                 for name, df in processed.items()
             ],
             "stats": stats_rows(stats_df),
             "files": [
-                save_file("EQDOM_RECOUV_FIC_SEGEMENT.xlsx", combined, "xlsx"),
-                save_file("EQDOM_RECOUV_FIC_SEGMENTS.zip", zipped, "zip"),
+                save_file(excel_name, combined, "xlsx"),
+                save_file(zip_name, zipped, "zip"),
             ],
         }
     except Exception as exc:

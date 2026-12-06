@@ -6,6 +6,7 @@ import {
   Copy,
   FileSpreadsheet,
   Info,
+  MessageSquare,
   PhoneOff,
   Play,
   Rows3,
@@ -13,6 +14,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { postForm } from '../api.js'
+import Field from '../components/Field.jsx'
 import { containerVariants, itemVariants } from '../motion.js'
 import { useToast } from '../components/Toast.jsx'
 import Dropzone from '../components/Dropzone.jsx'
@@ -25,6 +27,7 @@ export default function Eqdom() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [activeSheet, setActiveSheet] = useState(0)
+  const [mode, setMode] = useState('appel')
   const toast = useToast()
 
   async function run() {
@@ -38,6 +41,7 @@ export default function Eqdom() {
     try {
       const form = new FormData()
       form.append('file', files[0])
+      form.append('mode', mode)
       const data = await postForm('/api/eqdom/process', form)
       setResult(data)
       setActiveSheet(0)
@@ -61,6 +65,9 @@ export default function Eqdom() {
     { label: 'Sans téléphone', value: total?.['Sans téléphone'], tone: 'gold', icon: PhoneOff },
     { label: 'Mauvais préfixe', value: total?.mauvaisPrefixe ?? total?.['Mauvais prefixe'], tone: 'gold', icon: AlertTriangle },
     { label: 'Doublons', value: total?.['Doublons'], tone: 'violet', icon: Copy },
+    ...(mode === 'sms'
+      ? [{ label: '05 supprimés (SMS)', value: total?.['SMS 05 supprimés'] ?? 0, tone: 'gold', icon: MessageSquare }]
+      : []),
   ]
 
   const sheets = result?.sheets || []
@@ -76,6 +83,21 @@ export default function Eqdom() {
           description="Un seul classeur Excel est traité à la fois. Les feuilles sont analysées séparément."
           action={<span className="section-badge"><FileSpreadsheet size={14} /> .xlsx · .xls</span>}
         />
+        <Field
+          label="Type de traitement"
+          as="select"
+          icon={MessageSquare}
+          value={mode}
+          onChange={(event) => setMode(event.target.value)}
+          hint={
+            mode === 'sms'
+              ? 'SMS : les numéros commençant par 05 sont supprimés (06 / 07 conservés).'
+              : 'Appel : tous les numéros marocains 05 / 06 / 07 sont conservés.'
+          }
+        >
+          <option value="appel">Appel · 05 / 06 / 07</option>
+          <option value="sms">SMS · 06 / 07 (05 supprimés)</option>
+        </Field>
         <Dropzone
           accept=".xlsx,.xls"
           multiple={false}
@@ -130,6 +152,11 @@ export default function Eqdom() {
                 description="Vue d’ensemble des lignes contrôlées toutes feuilles confondues."
                 action={<span className="section-badge section-badge--mint"><CheckCheck size={14} /> Terminé</span>}
               />
+              {result?.mode === 'sms' && (
+                <Notice icon={MessageSquare} tone="mint">
+                  Mode SMS : les numéros 05 ont été supprimés. Fichiers ZIP : EQDOM_MRKG_FIC_SMS_SEGEMENT{N}_{date}.
+                </Notice>
+              )}
               {total?.Remarque && (
                 <Notice icon={Info} tone="gold">{total.Remarque}</Notice>
               )}
