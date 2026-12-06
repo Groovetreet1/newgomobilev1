@@ -467,11 +467,11 @@ export default function Report() {
               <div className="form-grid form-grid--two">
                 <div className="field-block">
                   <span className="field__label">OUT_SVI <span className="required">*</span></span>
-                  <Dropzone accept=".txt" multiple={false} compact files={svi} onChange={setSvi} label="Fichier OUT_SVI" hint="déposez ou cliquez pour choisir un .txt" />
+                  <Dropzone accept=".txt" multiple={false} files={svi} onChange={setSvi} label="Fichier OUT_SVI" hint="déposez ou cliquez pour choisir un .txt" />
                 </div>
                 <div className="field-block">
                   <span className="field__label">OUT_REPORT <span className="required">*</span></span>
-                  <Dropzone accept=".txt" multiple={false} compact files={report} onChange={setReport} label="Fichier OUT_REPORT" hint="déposez ou cliquez pour choisir un .txt" />
+                  <Dropzone accept=".txt" multiple={false} files={report} onChange={setReport} label="Fichier OUT_REPORT" hint="déposez ou cliquez pour choisir un .txt" />
                 </div>
               </div>
               <div className="field-block">
@@ -479,7 +479,6 @@ export default function Report() {
                 <Dropzone
                   accept=".csv,.xlsx,.xls"
                   multiple={false}
-                  compact
                   files={calls}
                   onChange={handleSimpleCalls}
                   label="Appels complémentaires"
@@ -674,8 +673,6 @@ export default function Report() {
               <Dropzone
                 accept=".txt"
                 multiple
-                compact
-                inline
                 files={batchOutFiles}
                 onChange={setBatchOutFiles}
                 label="Tous les fichiers OUT_SVI et OUT_REPORT"

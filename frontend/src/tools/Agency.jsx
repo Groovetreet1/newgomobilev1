@@ -518,8 +518,6 @@ export default function Agency() {
                         <Dropzone
                           accept=".xlsx,.xls,.csv"
                           multiple={false}
-                          compact
-                          inline
                           files={referenceFile}
                           onChange={setReferenceFile}
                           label="Téléverser la liste agence | code_agence"
@@ -787,7 +785,6 @@ export default function Agency() {
               <Dropzone
                 accept=".xlsx,.xls,.csv"
                 multiple={false}
-                compact
                 files={analysisFiles}
                 onChange={setAnalysisFiles}
                 label="Déposez le classeur à analyser"
@@ -1189,7 +1186,6 @@ export default function Agency() {
                             <Dropzone
                               accept=".xlsx,.xls,.csv"
                               multiple={false}
-                              compact
                               files={importFiles}
                               onChange={setImportFiles}
                               label="Déposez le classeur d’agences"

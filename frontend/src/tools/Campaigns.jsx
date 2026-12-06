@@ -1062,8 +1062,6 @@ export default function Campaigns() {
               <Dropzone
                 accept=".xlsx,.xls,.csv,.txt"
                 multiple
-                compact
-                inline
                 files={files}
                 onChange={setFiles}
                 label="Déposez vos fichiers de contacts ici"

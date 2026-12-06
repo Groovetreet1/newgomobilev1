@@ -80,8 +80,6 @@ export default function Avt() {
         <Dropzone
           accept=".txt"
           multiple
-          compact
-          inline
           files={files}
           onChange={setFiles}
           label="Déposez vos fichiers AVT"
