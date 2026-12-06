@@ -2811,3 +2811,42 @@ textarea.field__control {
   background: #101010;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
 }
+
+/* ---------- icons pop on hover ---------- */
+
+.nav__item {
+  transition: color 0.2s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.nav__item:hover,
+.nav__item:focus-visible {
+  transform: translateX(3px);
+}
+
+.nav__icon {
+  transition: transform 0.3s cubic-bezier(0.34, 1.7, 0.5, 1), color 0.2s ease, filter 0.2s ease;
+  transform-origin: center;
+}
+
+.nav__item:hover .nav__icon,
+.nav__item:focus-visible .nav__icon {
+  transform: scale(1.32);
+  color: var(--blue) !important;
+  filter: drop-shadow(0 4px 8px rgba(233, 121, 27, 0.42));
+}
+
+/* Slightly larger brand logo so it stands out in the rail */
+.brand__mark--logo {
+  width: 50px;
+  height: 50px;
+  flex-basis: 50px;
+  border-radius: 14px;
+}
+
+@media (max-width: 900px) {
+  .brand__mark--logo {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+}
