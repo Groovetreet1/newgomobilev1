@@ -742,8 +742,10 @@ async def agency_process(
 
             # NA reporting / filtering for MAMDA outputs (original behaviour).
             if kind in ("mamda", "mamdaApi") and "code_agence" in df.columns:
-                info["naCount"] = int(
-                    (df["code_agence"].astype(str).str.upper() == "NA").sum()
+                na_mask = df["code_agence"].astype(str).str.upper() == "NA"
+                info["naCount"] = int(na_mask.sum())
+                info["naRows"] = jsonable(
+                    df[na_mask].head(200).to_dict(orient="records")
                 )
                 info["agencesManquantes"] = (info or {}).get("agences_manquantes") or {}
                 if drop_na:

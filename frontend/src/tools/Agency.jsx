@@ -94,6 +94,7 @@ export default function Agency() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
+  const [naOpen, setNaOpen] = useState({})
 
   // Analyse
   const [analysisFiles, setAnalysisFiles] = useState([])
@@ -200,6 +201,7 @@ export default function Agency() {
     setLoading(true)
     setError('')
     setResult(null)
+    setNaOpen({})
     try {
       const form = new FormData()
       files.forEach((file) => form.append('files', file))
@@ -371,9 +373,18 @@ export default function Agency() {
 
   const results = result?.results || []
   const rowCount = results.reduce((sum, item) => sum + (item.rows?.length || 0), 0)
+  const isMamda = kind === 'mamda' || kind === 'mamdaApi'
+  const naTotal = results.reduce((sum, item) => sum + (item.info?.naCount || 0), 0)
+  const missingAgencies = results.reduce((all, item) => {
+    for (const [name, count] of Object.entries(item.info?.agencesManquantes || {})) {
+      all[name] = (all[name] || 0) + Number(count || 0)
+    }
+    return all
+  }, {})
   const stats = [
     { label: 'Fichiers traités', value: results.length, tone: 'blue', icon: FileSpreadsheet },
     { label: 'Lignes générées', value: rowCount, tone: 'mint', icon: CheckCheck },
+    ...(isMamda ? [{ label: 'Lignes NA', value: naTotal, tone: 'red', icon: AlertTriangle }] : []),
     { label: 'Archives', value: result?.archives?.length || 0, tone: 'gold', icon: Layers3 },
   ]
   const reportRows = result?.report?.rows || []
@@ -662,6 +673,72 @@ export default function Agency() {
                       <DownloadList files={[item.file].filter(Boolean)} compact />
                     </Panel>
                   ))}
+
+                  {isMamda && (
+                    <Panel>
+                      <SectionTitle
+                        eyebrow="Contrôle mapping"
+                        title="Lignes NA — agences manquantes"
+                        description="Ces lignes n’ont pas pu être résolues par VLOOKUP. Corrigez la liste agence | code_agence ou le Mapping, puis relancez."
+                        action={
+                          <Chip tone={naTotal ? 'gold' : 'mint'}>
+                            {naTotal ? `${naTotal} NA au total` : 'Aucune NA'}
+                          </Chip>
+                        }
+                      />
+                      {Object.keys(missingAgencies).length > 0 && (
+                        <Notice icon={AlertTriangle} tone="gold">
+                          Agences à ajouter :{' '}
+                          {Object.entries(missingAgencies)
+                            .sort((a, b) => b[1] - a[1])
+                            .slice(0, 20)
+                            .map(([name, count]) => `${name} (${count})`)
+                            .join(' · ')}
+                        </Notice>
+                      )}
+                      {results.map((item, index) => {
+                        const naRows = item.info?.naRows || []
+                        if (!naRows.length) return null
+                        const cols = Object.keys(naRows[0])
+                        const open = Boolean(naOpen[index])
+                        return (
+                          <motion.div key={`na-${item.name}-${index}`} style={{ marginTop: 12 }}>
+                            <motion.button
+                              type="button"
+                              className="result-heading"
+                              onClick={() => setNaOpen((current) => ({ ...current, [index]: !current[index] }))}
+                            >
+                              <span className="result-heading__icon"><AlertTriangle size={17} /></span>
+                              <span className="result-heading__text">
+                                <strong>{item.name}</strong>
+                                <small>{item.info?.naCount || naRows.length} ligne(s) NA</small>
+                              </span>
+                              <motion.span animate={{ rotate: open ? 180 : 0 }}>
+                                <ChevronDown size={18} />
+                              </motion.span>
+                            </motion.button>
+                            <AnimatePresence initial={false}>
+                              {open && (
+                                <motion.div
+                                  initial={{ opacity: 0, height: 0 }}
+                                  animate={{ opacity: 1, height: 'auto' }}
+                                  exit={{ opacity: 0, height: 0 }}
+                                  style={{ overflow: 'hidden' }}
+                                >
+                                  <DataTable columns={cols} rows={naRows.map((row) => cols.map((c) => row?.[c]))} />
+                                </motion.div>
+                              )}
+                            </AnimatePresence>
+                          </motion.div>
+                        )
+                      })}
+                      {naTotal === 0 && (
+                        <Notice icon={CheckCheck} tone="mint">
+                          Toutes les agences ont été résolues — aucun VLOOKUP manquant.
+                        </Notice>
+                      )}
+                    </Panel>
+                  )}
 
                   {result.archives?.length > 0 && (
                     <Panel>
