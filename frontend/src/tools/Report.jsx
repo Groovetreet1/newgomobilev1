@@ -900,113 +900,6 @@ export default function Report() {
                 )}
               </div>
 
-              <motion.div style={{ marginTop: 20, borderTop: '1px solid var(--border)', paddingTop: 16 }}>
-                <motion.button
-                  type="button"
-                  className="btn btn--ghost"
-                  onClick={() => setAdminOpen((value) => !value)}
-                  whileHover={{ y: -2 }}
-                >
-                  <KeyRound size={16} /> Mode admin GoMobile
-                  <motion.span animate={{ rotate: adminOpen ? 180 : 0 }}>
-                    <ChevronDown size={15} />
-                  </motion.span>
-                </motion.button>
-
-                <AnimatePresence initial={false}>
-                  {adminOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      style={{ overflow: 'hidden' }}
-                    >
-                      <Notice icon={ShieldCheck} tone="mint">
-                        Le cookie de session est transmis uniquement au backend pour cette requête. Il n’est jamais stocké ni journalisé.
-                      </Notice>
-                      <div className="form-grid form-grid--three">
-                        <Field
-                          label="Organization ID"
-                          icon={Layers3}
-                          placeholder="Ex. a09d4fcd-…"
-                          value={adminOrganizationId}
-                          onChange={(event) => setAdminOrganizationId(event.target.value)}
-                        />
-                        <Field
-                          label="Campaign ID"
-                          icon={Hash}
-                          placeholder="ID de la campagne"
-                          value={adminCampaignId}
-                          onChange={(event) => setAdminCampaignId(event.target.value)}
-                        />
-                        <Field
-                          label="Cookie de session"
-                          icon={KeyRound}
-                          type="password"
-                          autoComplete="off"
-                          placeholder="Valeur de wos_admin_session"
-                          value={adminSessionCookie}
-                          onChange={(event) => setAdminSessionCookie(event.target.value)}
-                        />
-                        <Field
-                          label="x-session-id (optionnel)"
-                          icon={Hash}
-                          placeholder="Ex. 1234"
-                          value={adminSessionId}
-                          onChange={(event) => setAdminSessionId(event.target.value)}
-                        />
-                        <Field
-                          label="URL de base API"
-                          icon={Globe2}
-                          placeholder="https://admin.gomobile.ma/api"
-                          value={adminApiBase}
-                          onChange={(event) => setAdminApiBase(event.target.value)}
-                        />
-                        <Field
-                          label="Durée audio (secondes)"
-                          icon={Timer}
-                          type="number"
-                          min="0"
-                          step="0.5"
-                          value={adminAudioDuration}
-                          onChange={(event) => setAdminAudioDuration(event.target.value)}
-                        />
-                      </div>
-                      <div className="panel__actions">
-                        <RunButton loading={adminLoading} onClick={runAdmin} icon={Play} loadingLabel="Génération admin en cours…">
-                          Générer via l’API admin
-                        </RunButton>
-                        {firstPair && (
-                          <span className="action-hint">
-                            Paire utilisée : {firstPair.prefix} ({firstPair.svi.name} + {firstPair.report.name})
-                          </span>
-                        )}
-                      </div>
-                      <AnimatePresence initial={false}>
-                        {adminError && (
-                          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                            <Notice icon={AlertTriangle} tone="gold">{adminError}</Notice>
-                          </motion.div>
-                        )}
-                        {adminResult && (
-                          <motion.div
-                            className="file-preview"
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0 }}
-                          >
-                            <div className="file-preview__head">
-                              <span><FileBarChart2 size={15} /> Réponse de l’API admin</span>
-                              <span className="file-preview__lines">JSON</span>
-                            </div>
-                            <pre>{JSON.stringify(adminResult, null, 2)}</pre>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
             </Panel>
 
             <AnimatePresence mode="wait">
@@ -1019,18 +912,6 @@ export default function Report() {
               {!batchLoading && batchError && (
                 <motion.div key="batch-error" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                   <Panel><ErrorState message={batchError} onRetry={runBatch} /></Panel>
-                </motion.div>
-              )}
-
-              {!batchLoading && !batchError && !batchResult && (
-                <motion.div key="batch-empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <Panel>
-                    <EmptyState
-                      icon={Layers3}
-                      title="En attente des campagnes"
-                      description="Déposez les fichiers OUT_SVI et OUT_REPORT de chaque campagne pour générer le ZIP batch et le tableau récapitulatif."
-                    />
-                  </Panel>
                 </motion.div>
               )}
 
