@@ -1492,7 +1492,7 @@ export default function Campaigns() {
         )}
       </AnimatePresence>
 
-      <Panel style={{ marginTop: 18 }}>
+      <Panel>
         <motion.button
           type="button"
           className="result-heading"
