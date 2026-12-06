@@ -79,7 +79,7 @@ export default function Agency() {
 
   // Traitement
   const [files, setFiles] = useState([])
-  const [kind, setKind] = useState('cat')
+  const [kind, setKind] = useState('rma')
   const [dateFormat, setDateFormat] = useState('FR')
   const [agencyCode, setAgencyCode] = useState('')
   const [customName, setCustomName] = useState('')

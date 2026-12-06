@@ -565,6 +565,9 @@ async def agency_process(
                     out_bytes = b""
 
             else:  # RMA — same pipeline as app_traitement_agence().
+                # Always reload the saved agency mapping so edits made in the
+                # Mapping tab are used immediately (code -> nom, ancien -> nouveau).
+                core["_sync_mapping_globals"](core["load_mapping_agences_from_file"]())
                 raw = core["lire_fichier_agence"](source)
 
                 def _safe(fn, fallback):
