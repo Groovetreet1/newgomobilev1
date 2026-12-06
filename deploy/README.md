@@ -71,7 +71,7 @@ Recommandé en production :
 
 ```
 PRIMARY_ADMIN_EMAIL=abdellah.elmahfoudy@gomobile.ma
-APP_BASE_URL=https://votre-domaine.ma
+APP_BASE_URL=https://go.occasionetgarantie.store
 ALLOW_PUBLIC_REGISTER=0
 ```
 
@@ -95,6 +95,23 @@ http://<IP-publique>
 ```
 
 Vérification API : `http://<IP-publique>/api/health` → `{"ok":true,...}`
+
+Certificat TLS (déjà en place pour `go.occasionetgarantie.store`) :
+
+```bash
+# Obtention / renouvellement (arrêter le frontend pendant la validation HTTP-01)
+cd ~/newgomobilev1/deploy
+docker compose stop frontend
+mkdir -p ~/newgomobilev1/certs/www
+docker run --rm -p 80:80 -v ~/newgomobilev1/certs:/etc/letsencrypt \
+  certbot/certbot certonly --standalone -d go.occasionetgarantie.store \
+  --register-unsafely-without-email --agree-tos --non-interactive
+sudo chown -R $USER:$USER ~/newgomobilev1/certs
+docker compose up -d --force-recreate frontend
+```
+
+Les certificats sont montés en lecture seule dans nginx (`../certs`) et le port
+443 est déjà ouvert dans la *Default Security List for og-vcn*.
 
 ## 6. HTTPS (recommandé)
 

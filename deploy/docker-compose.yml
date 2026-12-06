@@ -38,6 +38,10 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+      - "443:443"
+    volumes:
+      - ../certs:/etc/letsencrypt:ro
+      - ../certs/www:/var/www/certbot:ro
     depends_on:
       backend:
         condition: service_healthy
