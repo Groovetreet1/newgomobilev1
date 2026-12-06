@@ -3,21 +3,23 @@
 const THEME_KEY = 'gomo-studio-theme'
 
 export const THEMES = [
-  { id: 'sombre', label: 'Sombre' },
   { id: 'ivoire', label: 'Ivoire' },
+  { id: 'sombre', label: 'Sombre' },
 ]
+
+const DEFAULT_THEME = 'ivoire'
 
 export function getTheme() {
   try {
     const saved = localStorage.getItem(THEME_KEY)
-    return THEMES.some((theme) => theme.id === saved) ? saved : 'sombre'
+    return THEMES.some((theme) => theme.id === saved) ? saved : DEFAULT_THEME
   } catch {
-    return 'sombre'
+    return DEFAULT_THEME
   }
 }
 
 export function applyTheme(id) {
-  const theme = THEMES.some((item) => item.id === id) ? id : 'sombre'
+  const theme = THEMES.some((item) => item.id === id) ? id : DEFAULT_THEME
   document.documentElement.dataset.theme = theme
   try {
     localStorage.setItem(THEME_KEY, theme)

@@ -84,23 +84,13 @@ const TOOLS = [
 
 function BrandMark() {
   return (
-    <svg className="brand__mark" viewBox="0 0 44 44" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="gomoGradient" x1="4" y1="4" x2="40" y2="40">
-          <stop stopColor="#4F8CFF" />
-          <stop offset="1" stopColor="#7C5CFF" />
-        </linearGradient>
-      </defs>
-      <rect x="2" y="2" width="40" height="40" rx="13" fill="url(#gomoGradient)" opacity="0.16" />
-      <rect x="2" y="2" width="40" height="40" rx="13" stroke="url(#gomoGradient)" strokeWidth="1.4" />
-      <path
-        d="M12 28.5V20.5M18.7 28.5V15.5M25.3 28.5V18.5M32 28.5V12.5"
-        stroke="url(#gomoGradient)"
-        strokeWidth="2.6"
-        strokeLinecap="round"
-      />
-      <circle cx="32" cy="12.5" r="2.7" fill="#F5B544" />
-    </svg>
+    <img
+      className="brand__mark brand__mark--logo"
+      src="/gomobile-logo.jpg"
+      alt="GoMobile"
+      width={44}
+      height={44}
+    />
   )
 }
 

@@ -2802,3 +2802,12 @@ textarea.field__control {
     padding-right: max(36px, calc((100% - 1460px) / 2 + 36px));
   }
 }
+
+/* Gomobile brand logo in the sidebar */
+.brand__mark--logo {
+  display: block;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #101010;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16);
+}

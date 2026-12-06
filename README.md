@@ -50,8 +50,8 @@ Des fichiers de démonstration sont fournis dans `samples/` pour essayer chaque 
 
 Deux thèmes sont disponibles via le sélecteur en haut à droite de l'interface :
 
-- **Sombre** (thème d'origine, bleu/violet sur fond sombre) ;
-- **Ivoire** (fond blanc cassé, textes noirs, descriptions grises, boutons orange).
+- **Ivoire** (fond blanc cassé, textes noirs, descriptions grises, boutons orange) — **thème par défaut** ;
+- **Sombre** (thème d'origine, bleu/violet sur fond sombre).
 
 Le choix est conservé dans `localStorage` (`gomo-studio-theme`) et appliqué avant
 le premier rendu React. Aucune reconnection n'est nécessaire pour changer de thème.
