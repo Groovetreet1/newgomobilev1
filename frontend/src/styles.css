@@ -2850,3 +2850,63 @@ textarea.field__control {
     flex-basis: 42px;
   }
 }
+
+/* ---------- collapsed file list ---------- */
+
+.file-chip--summary {
+  border-style: solid;
+  background: rgba(79, 140, 255, 0.08);
+  border-color: rgba(79, 140, 255, 0.24);
+}
+
+.file-chip__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.file-chip__toggle > svg:first-child {
+  flex: 0 0 auto;
+  color: var(--blue);
+}
+
+.file-chip__toggle small {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.file-chip__clear {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 107, 129, 0.12);
+  color: var(--red);
+  cursor: pointer;
+}
+
+.file-chip__clear:hover {
+  background: rgba(255, 107, 129, 0.22);
+}
+
+[data-theme='ivoire'] .file-chip--summary {
+  background: rgba(233, 121, 27, 0.08);
+  border-color: rgba(233, 121, 27, 0.24);
+}
+
+[data-theme='ivoire'] .file-chip__toggle > svg:first-child {
+  color: #d2690e;
+}

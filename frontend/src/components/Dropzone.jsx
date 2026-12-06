@@ -1,6 +1,14 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { CheckCircle2, FileSpreadsheet, FileText, UploadCloud, X } from 'lucide-react'
+import {
+  CheckCircle2,
+  ChevronDown,
+  FileSpreadsheet,
+  FileText,
+  Layers3,
+  UploadCloud,
+  X,
+} from 'lucide-react'
 
 function acceptList(accept) {
   if (!accept) return []
@@ -13,6 +21,39 @@ function isAccepted(name, allowed) {
   const lower = name.toLowerCase()
   const ext = `.${lower.split('.').pop()}`
   return allowed.some((rule) => rule === ext || rule === lower || rule === `*.${ext.slice(1)}`)
+}
+
+function FileChip({ file, index, onRemove }) {
+  const Icon = /\.xlsx?$/i.test(file.name) ? FileSpreadsheet : FileText
+  return (
+    <motion.li
+      key={`${file.name}-${file.size}-${index}`}
+      className="file-chip"
+      layout
+      initial={{ opacity: 0, y: 10, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, x: 20, scale: 0.9 }}
+      transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+    >
+      <Icon size={16} aria-hidden="true" />
+      <span className="file-chip__name" title={file.name}>
+        {file.name}
+      </span>
+      <span className="file-chip__size">{(file.size / 1024).toFixed(0)} Ko</span>
+      <CheckCircle2 size={14} className="file-chip__ok" aria-hidden="true" />
+      <button
+        type="button"
+        className="file-chip__remove"
+        onClick={(event) => {
+          event.stopPropagation()
+          onRemove(index)
+        }}
+        aria-label={`Retirer ${file.name}`}
+      >
+        <X size={13} />
+      </button>
+    </motion.li>
+  )
 }
 
 /**
@@ -31,6 +72,7 @@ export default function Dropzone({
 }) {
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
+  const [expanded, setExpanded] = useState(false)
   const dragDepth = useRef(0)
   const inputRef = useRef(null)
   const allowed = acceptList(accept)
@@ -85,6 +127,8 @@ export default function Dropzone({
     setError('')
   }
 
+  const rest = files.length - 1
+
   return (
     <div className="dropzone-wrap">
       <motion.div
@@ -105,7 +149,6 @@ export default function Dropzone({
         onDrop={onDrop}
         animate={dragging ? { scale: 1.018, y: -4 } : { scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 340, damping: 18 }}
-        whileHover={{ borderColor: 'rgba(79, 140, 255, .45)' }}
       >
         <motion.div
           className="dropzone__icon"
@@ -150,39 +193,55 @@ export default function Dropzone({
       <AnimatePresence initial={false}>
         {files.length > 0 && (
           <motion.ul className="file-list" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <AnimatePresence initial={false}>
-              {files.map((file, index) => {
-                const Icon = /\.xlsx?$/i.test(file.name) ? FileSpreadsheet : FileText
-                return (
-                  <motion.li
-                    key={`${file.name}-${file.size}-${index}`}
-                    className="file-chip"
-                    layout
-                    initial={{ opacity: 0, y: 10, scale: 0.94 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: 20, scale: 0.9 }}
-                    transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+            <FileChip file={files[0]} index={0} onRemove={removeFile} />
+
+            {rest > 0 && (
+              <motion.li
+                key="file-summary"
+                className="file-chip file-chip--summary"
+                layout
+                initial={{ opacity: 0, scale: 0.94 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.94 }}
+              >
+                <button
+                  type="button"
+                  className="file-chip__toggle"
+                  onClick={() => setExpanded((value) => !value)}
+                  aria-expanded={expanded}
+                >
+                  <Layers3 size={15} aria-hidden="true" />
+                  <span>
+                    {expanded
+                      ? 'Masquer les autres'
+                      : `+${rest} autre${rest > 1 ? 's' : ''}`}{' '}
+                    <small>· {files.length} au total</small>
+                  </span>
+                  <motion.span animate={{ rotate: expanded ? 180 : 0 }}>
+                    <ChevronDown size={14} />
+                  </motion.span>
+                </button>
+                {expanded && (
+                  <button
+                    type="button"
+                    className="file-chip__clear"
+                    onClick={() => {
+                      onChange([])
+                      setExpanded(false)
+                    }}
+                    title="Tout retirer"
+                    aria-label="Tout retirer"
                   >
-                    <Icon size={16} aria-hidden="true" />
-                    <span className="file-chip__name" title={file.name}>
-                      {file.name}
-                    </span>
-                    <span className="file-chip__size">{(file.size / 1024).toFixed(0)} Ko</span>
-                    <CheckCircle2 size={14} className="file-chip__ok" aria-hidden="true" />
-                    <button
-                      type="button"
-                      className="file-chip__remove"
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        removeFile(index)
-                      }}
-                      aria-label={`Retirer ${file.name}`}
-                    >
-                      <X size={13} />
-                    </button>
-                  </motion.li>
-                )
-              })}
+                    <X size={13} />
+                  </button>
+                )}
+              </motion.li>
+            )}
+
+            <AnimatePresence initial={false}>
+              {expanded && files.slice(1).map((file, index) => (
+                <FileChip key={`${file.name}-${file.size}-${index + 1}`} file={file} index={index + 1} onRemove={removeFile} />
+              ))}
             </AnimatePresence>
           </motion.ul>
         )}
