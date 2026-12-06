@@ -79,6 +79,7 @@ export default function Agency() {
 
   // Traitement
   const [files, setFiles] = useState([])
+  const [referenceFile, setReferenceFile] = useState([])
   const [kind, setKind] = useState('rma')
   const [dateFormat, setDateFormat] = useState('FR')
   const [agencyCode, setAgencyCode] = useState('')
@@ -202,6 +203,7 @@ export default function Agency() {
     try {
       const form = new FormData()
       files.forEach((file) => form.append('files', file))
+      if (referenceFile[0]) form.append('reference', referenceFile[0])
       form.append('kind', kind)
       form.append('dateFormat', dateFormat)
       if (agencyCode.trim()) form.append('agencyCode', agencyCode.trim())
@@ -499,6 +501,21 @@ export default function Agency() {
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.2 }}
                   >
+                    {showSupprNA && (
+                      <div className="field-block">
+                        <span className="field__label">Liste des agences MAMDA (agence | code_agence)</span>
+                        <Dropzone
+                          accept=".xlsx,.xls,.csv"
+                          multiple={false}
+                          compact
+                          inline
+                          files={referenceFile}
+                          onChange={setReferenceFile}
+                          label="Téléverser la liste agence | code_agence"
+                          hint="2 colonnes : agence et code_agence — sinon le Mapping enregistré est utilisé"
+                        />
+                      </div>
+                    )}
                     <div className={`form-grid ${showSupprNA ? 'form-grid--two' : 'form-grid--three'}`}>
                       <Field
                         label="Nom du fichier"

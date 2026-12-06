@@ -459,6 +459,7 @@ async def agency_process(
                 # No extra file: reuse the agency mapping saved in the Mapping tab
                 # (code -> nom), inverted to the (agence -> code_agence) shape.
                 agencies = core["load_mapping_agences_from_file"]()
+                core["_sync_mapping_globals"](agencies)
                 ref_df = pd.DataFrame([
                     {"agence": name, "code_agence": code}
                     for code, name in agencies.items()
