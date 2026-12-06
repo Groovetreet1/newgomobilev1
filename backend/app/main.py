@@ -259,6 +259,40 @@ def tools() -> dict:
 # 1. EQDOM Marketing
 # --------------------------------------------------------------------------- #
 
+def _enhance_mamda_mapping(mapping: dict) -> dict:
+    """Add product-aware keys (MAMDA/MCMA) and suffix/prefix variants.
+
+    The reference list often writes ``Agadir  MAMDA`` while the treatment file
+    writes ``MAMDA AGADIR``. The original key generator only strips a leading
+    MAMDA, so both spellings never meet. We keep every explicit key and add
+    variants without overwriting an existing one.
+    """
+    enhanced = dict(mapping)
+    for key, value in list(mapping.items()):
+        normalized = core["_norm_agence_key"](key)
+        if not normalized:
+            continue
+        base = re.sub(r"\b(MAMDA|MCMA)\b", "", normalized).strip()
+        base = re.sub(r"\s+", " ", base)
+        if not base:
+            continue
+        tokens = set()
+        for source in (str(key), str(value)):
+            upper = source.upper()
+            if "MAMDA" in upper:
+                tokens.add("MAMDA")
+            if "MCMA" in upper:
+                tokens.add("MCMA")
+        for token in tokens:
+            for candidate in (f"{token} {base}", f"{token}_{base}"):
+                if candidate not in enhanced:
+                    enhanced[candidate] = value
+        for candidate in (base, base.replace(" ", "_")):
+            if candidate not in enhanced:
+                enhanced[candidate] = value
+    return enhanced
+
+
 def _eqdom_sms_filter(processed: dict[str, Any]) -> tuple[dict, dict]:
     """SMS: drop numbers starting with 05 (keep mobile 06/07 only)."""
     result: dict[str, Any] = {}
@@ -454,7 +488,7 @@ async def agency_process(
         if kind in ("mamda", "mamdaApi"):
             if reference is not None:
                 ref_df = core["lire_fichier_agence"](as_file(reference))
-                mapping = core["construire_mapping_mamda"](ref_df)
+                mapping = _enhance_mamda_mapping(core["construire_mapping_mamda"](ref_df))
             if not mapping:
                 # No extra file: reuse the agency mapping saved in the Mapping tab
                 # (code -> nom), inverted to the (agence -> code_agence) shape.
@@ -464,7 +498,7 @@ async def agency_process(
                     {"agence": name, "code_agence": code}
                     for code, name in agencies.items()
                 ])
-                mapping = core["construire_mapping_mamda"](ref_df)
+                mapping = _enhance_mamda_mapping(core["construire_mapping_mamda"](ref_df))
 
         labels = {
             "cat": "CAT", "saham": "SAHAM", "mamda": "MAMDA",
@@ -747,7 +781,19 @@ async def agency_process(
                 info["naRows"] = jsonable(
                     df[na_mask].head(200).to_dict(orient="records")
                 )
-                info["agencesManquantes"] = (info or {}).get("agences_manquantes") or {}
+                # Recompute on the final dataframe: the original helper indexes
+                # the pre-filter source and can lose the missing-agency list.
+                if "agence" in df.columns:
+                    noms = df.loc[na_mask, "agence"].astype(str).str.strip()
+                    noms = noms[~noms.isin(["", "nan", "None", "NaT"])]
+                    if len(noms) < int(na_mask.sum()):
+                        noms = pd.concat([
+                            noms,
+                            pd.Series(["(agence vide)"] * (int(na_mask.sum()) - len(noms))),
+                        ])
+                    info["agencesManquantes"] = noms.value_counts().to_dict()
+                else:
+                    info["agencesManquantes"] = (info or {}).get("agences_manquantes") or {}
                 if drop_na:
                     before = len(df)
                     df = df[df["code_agence"].astype(str).str.upper() != "NA"].reset_index(drop=True)
