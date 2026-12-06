@@ -659,10 +659,10 @@ export default function Report() {
               <motion.div
                 className="report-step"
                 key="report-step-1"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
+                variants={containerVariants}
+                initial="hidden"
+                animate="show"
+                exit="hidden"
               >
             <Panel className="panel--compact">
               <SectionTitle
@@ -753,10 +753,10 @@ export default function Report() {
               <motion.div
                 className="report-step"
                 key="report-step-2"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
+                variants={containerVariants}
+                initial="hidden"
+                animate="show"
+                exit="hidden"
               >
             <Panel>
               <SectionTitle
@@ -858,10 +858,10 @@ export default function Report() {
               <motion.div
                 className="report-step"
                 key="report-step-3"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
+                variants={containerVariants}
+                initial="hidden"
+                animate="show"
+                exit="hidden"
               >
             <Panel>
               <SectionTitle
@@ -1047,10 +1047,10 @@ export default function Report() {
               <motion.div
                 className="report-step"
                 key="report-step-4"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2 }}
+                variants={containerVariants}
+                initial="hidden"
+                animate="show"
+                exit="hidden"
               >
               {batchResult && (
                 <motion.div
