@@ -773,11 +773,19 @@ async def boa_report_batch(
                                 zf.writestr(fname, payload)
                                 written.append(fname)
                             stats = response.get("stats") or {}
-                            admin_results.append({
-                                "prefix": prefix,
-                                "status": "ok" if written else "aucun fichier retourné",
-                                "files": written,
-                            })
+                            if written:
+                                handled_dashboard = True
+                                admin_results.append({
+                                    "prefix": prefix,
+                                    "status": "ok",
+                                    "files": written,
+                                })
+                            else:
+                                admin_results.append({
+                                    "prefix": prefix,
+                                    "status": "dashboard sans fichiers → IN générés localement",
+                                    "files": [],
+                                })
                             recap_rows.append({
                                 "Campagne": prefix,
                                 "Campagne GoMobile": str(match.get("name") or ""),
@@ -791,12 +799,14 @@ async def boa_report_batch(
                                 "Interactions (DTMF)": stats.get("interactions", ""),
                                 "Source": "dashboard",
                             })
-                            handled_dashboard = True
                         except Exception as exc:
-                            raise HTTPException(
-                                status_code=400,
-                                detail=f"Génération dashboard impossible pour {prefix} : {exc}",
-                            ) from exc
+                            # Same as gomobile.py: a failed dashboard call is not
+                            # fatal — generate the IN locally (header only).
+                            admin_results.append({
+                                "prefix": prefix,
+                                "status": f"dashboard indisponible → IN vides générés : {exc}",
+                                "files": [],
+                            })
                     if handled_dashboard:
                         continue
 
@@ -857,24 +867,24 @@ async def boa_report_batch(
                 })
 
         if callSource == "admin":
-            ok = bool(admin_results) and all(
-                item.get("status") == "ok" for item in admin_results
+            statuses = [str(item.get("status", "")) for item in admin_results]
+            # A missing campaign or a failed dashboard call is handled locally:
+            # the IN files are still produced (headers only), like gomobile.py.
+            ok = bool(statuses) and all(
+                status == "ok" or "IN" in status for status in statuses
             )
             empty = sum(
-                1 for item in admin_results
-                if "IN vides" in str(item.get("status", ""))
+                1 for status in statuses
+                if "IN vides" in status or "IN générés" in status
             )
             admin_validation = {
                 "ok": ok,
                 "emptyCampaigns": empty,
                 "message": (
-                    "Session admin active — génération dashboard réussie" if ok
-                    else (
-                        f"{empty} campagne(s) non créée(s) sur GoMobile → IN vides générés"
-                        if empty else
-                        "Génération dashboard impossible — vérifiez la clé API et le cookie"
-                    )
-                ),
+                    f"IN générés — {empty} campagne(s) vide(s) (non créée(s)/dashboard indisponible)"
+                    if empty else
+                    "Session admin active — génération dashboard réussie"
+                ) if ok else "Génération impossible — vérifiez la clé API et le cookie",
             }
 
         zip_name = f"BOA_IN_FILES_{ref_date}.zip"
