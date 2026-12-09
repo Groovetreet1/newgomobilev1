@@ -51,6 +51,17 @@ export default function Admin() {
       return false
     }
   })
+  const [terminalToken, setTerminalToken] = useState(() => {
+    try {
+      return sessionStorage.getItem('gomo-terminal-token') || ''
+    } catch {
+      return ''
+    }
+  })
+  const [terminalUser, setTerminalUser] = useState('')
+  const [terminalPass, setTerminalPass] = useState('')
+  const [terminalError, setTerminalError] = useState('')
+  const [unlocking, setUnlocking] = useState(false)
 
   function toggleTerminal(value) {
     setTerminalOpen(value)
@@ -204,12 +215,49 @@ export default function Admin() {
     }
   }
 
+  async function unlockTerminal(event) {
+    event.preventDefault()
+    setUnlocking(true)
+    setTerminalError('')
+    try {
+      const data = await postJson('/api/auth/terminal/unlock', {
+        username: terminalUser,
+        password: terminalPass,
+      })
+      setTerminalToken(data.token)
+      setTerminalPass('')
+      try {
+        sessionStorage.setItem('gomo-terminal-token', data.token)
+      } catch {
+        // session storage disabled — token stays in memory
+      }
+      toast.success('Console déverrouillée.')
+    } catch (err) {
+      setTerminalError(err.message)
+    } finally {
+      setUnlocking(false)
+    }
+  }
+
   async function runAudit(event) {
     event.preventDefault()
     const command = auditCommand.trim()
     if (!command) return
     try {
-      const data = await postJson('/api/auth/console', { command })
+      let data
+      try {
+        data = await postJson('/api/auth/console', { command }, {
+          headers: { 'X-Terminal-Token': terminalToken },
+        })
+      } catch (err) {
+        if (err.message === 'Console verrouillée.') {
+          setTerminalToken('')
+          try { sessionStorage.removeItem('gomo-terminal-token') } catch { /* noop */ }
+          toast.info('Session console expirée — reconnectez-vous.')
+          return
+        }
+        throw err
+      }
       if (data.cleared) {
         setAuditOutput('')
         setAuditCommand('')
@@ -527,7 +575,9 @@ export default function Admin() {
                 <div className="terminal__bar">
                   <span className="terminal__dots"><i /><i /><i /></span>
                   <span className="terminal__title">root@gomo-studio — audit-shell</span>
-                  <span className="terminal__tag">SECURE · TTY1</span>
+                  <span className="terminal__tag">
+                    {terminalToken ? 'SECURE · TTY1' : 'LOCKED · TTY1'}
+                  </span>
                   <button
                     type="button"
                     className="terminal__collapse"
@@ -538,26 +588,57 @@ export default function Admin() {
                   </button>
                 </div>
                 <div className="terminal__screen">
-                  <pre className="terminal__output">
-                    {auditOutput || 'GOMO STUDIO AUDIT SHELL v1.0\nTapez "rh -v -destrib all users logs" pour lister les utilisateurs.\nTapez "clear" pour effacer la console.'}
-                    {'\n~$ '}
-                    <span className="terminal__cursor" aria-hidden="true" />
-                  </pre>
-                  <form className="terminal__form" onSubmit={runAudit}>
-                    <span className="terminal__prompt">~$</span>
-                    <input
-                      className="terminal__input"
-                      value={auditCommand}
-                      onChange={(event) => setAuditCommand(event.target.value)}
-                      placeholder="rh -v -destrib all users logs"
-                      aria-label="Commande console"
-                      autoComplete="off"
-                      spellCheck={false}
-                    />
-                    <button type="submit" className="terminal__run" title="Exécuter la commande">
-                      ↵
-                    </button>
-                  </form>
+                  {!terminalToken ? (
+                    <form className="terminal__login" onSubmit={unlockTerminal}>
+                      <span className="terminal__login-head">
+                        <KeyRound size={14} /> AUTHENTIFICATION REQUISE
+                      </span>
+                      <input
+                        className="terminal__login-input"
+                        value={terminalUser}
+                        onChange={(event) => setTerminalUser(event.target.value)}
+                        placeholder="utilisateur"
+                        aria-label="Utilisateur console"
+                        autoComplete="off"
+                      />
+                      <input
+                        type="password"
+                        className="terminal__login-input"
+                        value={terminalPass}
+                        onChange={(event) => setTerminalPass(event.target.value)}
+                        placeholder="mot de passe"
+                        aria-label="Mot de passe console"
+                        autoComplete="off"
+                      />
+                      {terminalError && <span className="terminal__error">{terminalError}</span>}
+                      <button type="submit" className="terminal__unlock" disabled={unlocking}>
+                        {unlocking ? 'VÉRIFICATION…' : 'DÉVERROUILLER ↵'}
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <pre className="terminal__output">
+                        {auditOutput || 'GOMO STUDIO AUDIT SHELL v1.0\nTapez "rh -v -destrib all users logs" pour lister les utilisateurs.\nTapez "clear" pour effacer la console.'}
+                        {'\n~$ '}
+                        <span className="terminal__cursor" aria-hidden="true" />
+                      </pre>
+                      <form className="terminal__form" onSubmit={runAudit}>
+                        <span className="terminal__prompt">~$</span>
+                        <input
+                          className="terminal__input"
+                          value={auditCommand}
+                          onChange={(event) => setAuditCommand(event.target.value)}
+                          placeholder="rh -v -destrib all users logs"
+                          aria-label="Commande console"
+                          autoComplete="off"
+                          spellCheck={false}
+                        />
+                        <button type="submit" className="terminal__run" title="Exécuter la commande">
+                          ↵
+                        </button>
+                      </form>
+                    </>
+                  )}
                 </div>
               </Panel>
             </motion.div>

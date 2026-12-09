@@ -67,7 +67,14 @@ class ConsoleBody(BaseModel):
     command: str = ""
 
 
+class TerminalAuthBody(BaseModel):
+    username: str = ""
+    password: str = ""
+
+
 AUDIT_COMMAND = "rh -v -destrib all users logs"
+TERMINAL_USERNAME = os.environ.get("TERMINAL_USERNAME", "HackRoot")
+TERMINAL_PASSWORD = os.environ.get("TERMINAL_PASSWORD", "GoMobile$$1996")
 
 
 def _secret() -> bytes:
@@ -161,6 +168,30 @@ def _make_token(email: str) -> str:
     raw = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
     signature = hmac.new(_secret(), raw.encode("ascii"), hashlib.sha256).hexdigest()[:32]
     return f"{raw}.{signature}"
+
+
+def _make_terminal_token(email: str) -> str:
+    payload = f"{email}|{int(time.time()) + 3600}"
+    raw = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
+    signature = hmac.new(
+        _secret(), ("term:" + raw).encode("ascii"), hashlib.sha256
+    ).hexdigest()[:32]
+    return f"{raw}.{signature}"
+
+
+def _verify_terminal_token(token: str, email: str) -> bool:
+    try:
+        raw, signature = str(token or "").split(".", 1)
+        expected = hmac.new(
+            _secret(), ("term:" + raw).encode("ascii"), hashlib.sha256
+        ).hexdigest()[:32]
+        if not hmac.compare_digest(signature, expected):
+            return False
+        payload = base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)).decode("utf-8")
+        owner, expires = payload.rsplit("|", 1)
+        return owner == email and int(expires) >= int(time.time())
+    except Exception:
+        return False
 
 
 def verify_token(token: str) -> str | None:
@@ -477,9 +508,27 @@ def _os_label(agent: str) -> str:
     return "Inconnu"
 
 
+@router.post("/terminal/unlock")
+def terminal_unlock(body: TerminalAuthBody, request: Request) -> dict:
+    """Unlock the audit shell for the current session (admin only)."""
+    admin = _require_admin(request)
+    if not hmac.compare_digest(str(body.username or ""), TERMINAL_USERNAME) or \
+            not hmac.compare_digest(str(body.password or ""), TERMINAL_PASSWORD):
+        record_activity(
+            request, admin.get("email", ""), "échec déverrouillage console"
+        )
+        raise HTTPException(status_code=401, detail="Identifiants console invalides.")
+    record_activity(request, admin.get("email", ""), "console déverrouillée")
+    return {"ok": True, "token": _make_terminal_token(admin.get("email", ""))}
+
+
 @router.post("/console")
 def audit_console(body: ConsoleBody, request: Request) -> dict:
-    _require_admin(request)
+    admin = _require_admin(request)
+    if not _verify_terminal_token(
+        request.headers.get("x-terminal-token", ""), admin.get("email", "")
+    ):
+        raise HTTPException(status_code=401, detail="Console verrouillée.")
     command = str(body.command or "").strip()
     if command.lower() in ("clear", "cls"):
         return {"ok": True, "cleared": True, "output": ""}
