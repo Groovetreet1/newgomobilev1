@@ -3144,3 +3144,12 @@ textarea.field__control {
 .terminal__run:hover {
   background: rgba(110, 247, 163, 0.18);
 }
+
+[data-theme='ivoire'] .admin-console.terminal,
+:root[data-theme='sombre'] .admin-console.terminal {
+  background: #05080c;
+}
+
+.terminal__screen {
+  background: #05080c;
+}
