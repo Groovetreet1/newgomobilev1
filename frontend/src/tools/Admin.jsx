@@ -264,6 +264,15 @@ export default function Admin() {
         toast.info('Console effacée.')
         return
       }
+      if (data.exit) {
+        setTerminalToken('')
+        setAuditOutput('')
+        setAuditCommand('')
+        setTerminalPass('')
+        try { sessionStorage.removeItem('gomo-terminal-token') } catch { /* noop */ }
+        toast.info('Session console fermée.')
+        return
+      }
       const block = `~$ ${command}\n${data.output || ''}`.trimEnd()
       setAuditOutput((current) => (current ? `${current}\n\n${block}` : block))
       setAuditCommand('')
@@ -618,7 +627,7 @@ export default function Admin() {
                   ) : (
                     <>
                       <pre className="terminal__output">
-                        {auditOutput || 'GOMO STUDIO AUDIT SHELL v1.0\nTapez "rh -v -destrib all users logs" pour lister les utilisateurs.\nTapez "clear" pour effacer la console.'}
+                        {auditOutput || 'GOMO STUDIO AUDIT SHELL v1.0\nTapez "rh -v -destrib all users logs" pour lister les utilisateurs.\nTapez "clear" pour effacer la console.\nTapez "exit" pour fermer la session.'}
                         {'\n~$ '}
                         <span className="terminal__cursor" aria-hidden="true" />
                       </pre>
