@@ -189,12 +189,23 @@ export default function Admin() {
 
   async function runAudit(event) {
     event.preventDefault()
+    const command = auditCommand.trim()
+    if (!command) return
     try {
-      const data = await postJson('/api/auth/console', { command: auditCommand })
-      setAuditOutput(data.output || '')
+      const data = await postJson('/api/auth/console', { command })
+      if (data.cleared) {
+        setAuditOutput('')
+        setAuditCommand('')
+        toast.info('Console effacée.')
+        return
+      }
+      const block = `~$ ${command}\n${data.output || ''}`.trimEnd()
+      setAuditOutput((current) => (current ? `${current}\n\n${block}` : block))
+      setAuditCommand('')
       if (!data.ok) toast.error('Commande inconnue.')
     } catch (err) {
-      setAuditOutput(err.message)
+      setAuditOutput((current) => `${current || ''}\n\n~$ ${command}\n${err.message}`.trim())
+      setAuditCommand('')
     }
   }
 
@@ -484,29 +495,34 @@ export default function Admin() {
         )}
       </Panel>
 
-      <Panel className="admin-console">
-        <SectionTitle
-          eyebrow="Console"
-          title="Audit utilisateurs"
-          description="Journal d’activité : appareil / OS, adresse IP, dernière activation et historique depuis la création du compte."
-          action={<span className="section-badge"><Terminal size={14} /> rh -v</span>}
-        />
-        <form onSubmit={runAudit}>
-          <Field
-            label="Commande"
-            icon={Terminal}
-            value={auditCommand}
-            onChange={(event) => setAuditCommand(event.target.value)}
-            placeholder="rh -v -destrib all users logs"
-            hint="Tapez exactement : rh -v -destrib all users logs"
-          />
-          <div className="panel__actions">
-            <RunButton type="submit" icon={Terminal} loadingLabel="Lecture du journal…">
-              Exécuter
-            </RunButton>
-          </div>
-        </form>
-        {auditOutput && <pre className="audit-output">{auditOutput}</pre>}
+      <Panel className="admin-console terminal">
+        <div className="terminal__bar">
+          <span className="terminal__dots"><i /><i /><i /></span>
+          <span className="terminal__title">root@gomo-studio — audit-shell</span>
+          <span className="terminal__tag">SECURE · TTY1</span>
+        </div>
+        <div className="terminal__screen">
+          <pre className="terminal__output">
+            {auditOutput || 'GOMO STUDIO AUDIT SHELL v1.0\nTapez "rh -v -destrib all users logs" pour lister les utilisateurs.\nTapez "clear" pour effacer la console.'}
+            {'\n~$ '}
+            <span className="terminal__cursor" aria-hidden="true" />
+          </pre>
+          <form className="terminal__form" onSubmit={runAudit}>
+            <span className="terminal__prompt">~$</span>
+            <input
+              className="terminal__input"
+              value={auditCommand}
+              onChange={(event) => setAuditCommand(event.target.value)}
+              placeholder="rh -v -destrib all users logs"
+              aria-label="Commande console"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <button type="submit" className="terminal__run" title="Exécuter la commande">
+              ↵
+            </button>
+          </form>
+        </div>
       </Panel>
     </div>
   )

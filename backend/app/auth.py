@@ -481,6 +481,8 @@ def _os_label(agent: str) -> str:
 def audit_console(body: ConsoleBody, request: Request) -> dict:
     _require_admin(request)
     command = str(body.command or "").strip()
+    if command.lower() in ("clear", "cls"):
+        return {"ok": True, "cleared": True, "output": ""}
     if command.lower() != AUDIT_COMMAND:
         return {
             "ok": False,
