@@ -2970,3 +2970,22 @@ textarea.field__control {
   background: #f8f5ee;
   color: #2b2b2b;
 }
+
+/* ---------- sticky audit console ---------- */
+
+.admin-console {
+  position: sticky;
+  bottom: 16px;
+  z-index: 25;
+  padding: 14px 18px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+
+.admin-console .section-title {
+  margin-bottom: 10px;
+}
+
+.admin-console .audit-output {
+  max-height: 170px;
+  margin-top: 10px;
+}

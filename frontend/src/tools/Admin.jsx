@@ -484,7 +484,7 @@ export default function Admin() {
         )}
       </Panel>
 
-      <Panel>
+      <Panel className="admin-console">
         <SectionTitle
           eyebrow="Console"
           title="Audit utilisateurs"
