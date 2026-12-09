@@ -531,7 +531,7 @@ def audit_console(body: ConsoleBody, request: Request) -> dict:
         raise HTTPException(status_code=401, detail="Console verrouillée.")
     command = str(body.command or "").strip()
     if command.lower() in ("exit", "logout"):
-        record_activity(admin.get("email", ""), "console fermée")
+        record_activity(request, admin.get("email", ""), "console fermée")
         return {"ok": True, "exit": True, "output": "Session console fermée."}
     if command.lower() in ("clear", "cls"):
         return {"ok": True, "cleared": True, "output": ""}
