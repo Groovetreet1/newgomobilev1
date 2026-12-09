@@ -3153,3 +3153,72 @@ textarea.field__control {
 .terminal__screen {
   background: #05080c;
 }
+
+/* ---------- collapsible terminal dock ---------- */
+
+.terminal-dock {
+  position: sticky;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.terminal-dock__panel {
+  width: 100%;
+}
+
+.admin-console.terminal {
+  position: relative;
+  bottom: auto;
+  width: 100%;
+}
+
+.terminal-dock__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px;
+  border: 1px solid rgba(110, 247, 163, 0.32);
+  border-radius: 10px;
+  background: #05080c;
+  color: #6ef7a3;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.terminal-dock__pill:hover {
+  border-color: rgba(110, 247, 163, 0.6);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 18px rgba(110, 247, 163, 0.12);
+}
+
+.terminal-dock__pill code {
+  color: #f5b544;
+  font-size: 12px;
+}
+
+.terminal__collapse {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  margin-left: 2px;
+  padding: 0;
+  border: 1px solid rgba(110, 247, 163, 0.22);
+  border-radius: 5px;
+  background: rgba(110, 247, 163, 0.06);
+  color: #6ef7a3;
+  cursor: pointer;
+}
+
+.terminal__collapse:hover {
+  background: rgba(110, 247, 163, 0.16);
+}
+
+.terminal__form {
+  position: relative;
+  z-index: 2;
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   CheckCheck,
+  ChevronDown,
   Clipboard,
   ExternalLink,
   KeyRound,
@@ -43,6 +44,22 @@ export default function Admin() {
   const [created, setCreated] = useState(null)
   const [auditCommand, setAuditCommand] = useState('')
   const [auditOutput, setAuditOutput] = useState('')
+  const [terminalOpen, setTerminalOpen] = useState(() => {
+    try {
+      return localStorage.getItem('gomo-audit-open') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  function toggleTerminal(value) {
+    setTerminalOpen(value)
+    try {
+      localStorage.setItem('gomo-audit-open', value ? '1' : '0')
+    } catch {
+      // storage unavailable — session only
+    }
+  }
   const [gomobile, setGomobile] = useState(null)
   const [gomobileKey, setGomobileKey] = useState('')
   const [gomobileBase, setGomobileBase] = useState('')
@@ -495,35 +512,73 @@ export default function Admin() {
         )}
       </Panel>
 
-      <Panel className="admin-console terminal">
-        <div className="terminal__bar">
-          <span className="terminal__dots"><i /><i /><i /></span>
-          <span className="terminal__title">root@gomo-studio — audit-shell</span>
-          <span className="terminal__tag">SECURE · TTY1</span>
-        </div>
-        <div className="terminal__screen">
-          <pre className="terminal__output">
-            {auditOutput || 'GOMO STUDIO AUDIT SHELL v1.0\nTapez "rh -v -destrib all users logs" pour lister les utilisateurs.\nTapez "clear" pour effacer la console.'}
-            {'\n~$ '}
-            <span className="terminal__cursor" aria-hidden="true" />
-          </pre>
-          <form className="terminal__form" onSubmit={runAudit}>
-            <span className="terminal__prompt">~$</span>
-            <input
-              className="terminal__input"
-              value={auditCommand}
-              onChange={(event) => setAuditCommand(event.target.value)}
-              placeholder="rh -v -destrib all users logs"
-              aria-label="Commande console"
-              autoComplete="off"
-              spellCheck={false}
-            />
-            <button type="submit" className="terminal__run" title="Exécuter la commande">
-              ↵
-            </button>
-          </form>
-        </div>
-      </Panel>
+      <div className="terminal-dock">
+        <AnimatePresence mode="wait" initial={false}>
+          {terminalOpen ? (
+            <motion.div
+              key="terminal-open"
+              className="terminal-dock__panel"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 18 }}
+              transition={{ duration: 0.2 }}
+            >
+              <Panel className="admin-console terminal">
+                <div className="terminal__bar">
+                  <span className="terminal__dots"><i /><i /><i /></span>
+                  <span className="terminal__title">root@gomo-studio — audit-shell</span>
+                  <span className="terminal__tag">SECURE · TTY1</span>
+                  <button
+                    type="button"
+                    className="terminal__collapse"
+                    onClick={() => toggleTerminal(false)}
+                    title="Masquer la console"
+                  >
+                    <ChevronDown size={15} />
+                  </button>
+                </div>
+                <div className="terminal__screen">
+                  <pre className="terminal__output">
+                    {auditOutput || 'GOMO STUDIO AUDIT SHELL v1.0\nTapez "rh -v -destrib all users logs" pour lister les utilisateurs.\nTapez "clear" pour effacer la console.'}
+                    {'\n~$ '}
+                    <span className="terminal__cursor" aria-hidden="true" />
+                  </pre>
+                  <form className="terminal__form" onSubmit={runAudit}>
+                    <span className="terminal__prompt">~$</span>
+                    <input
+                      className="terminal__input"
+                      value={auditCommand}
+                      onChange={(event) => setAuditCommand(event.target.value)}
+                      placeholder="rh -v -destrib all users logs"
+                      aria-label="Commande console"
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                    <button type="submit" className="terminal__run" title="Exécuter la commande">
+                      ↵
+                    </button>
+                  </form>
+                </div>
+              </Panel>
+            </motion.div>
+          ) : (
+            <motion.button
+              key="terminal-pill"
+              type="button"
+              className="terminal-dock__pill"
+              onClick={() => toggleTerminal(true)}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 12 }}
+              transition={{ duration: 0.18 }}
+            >
+              <Terminal size={15} />
+              <span>AUDIT SHELL</span>
+              <code>~$</code>
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   )
 }
