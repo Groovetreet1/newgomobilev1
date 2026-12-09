@@ -627,7 +627,7 @@ export default function Admin() {
                   ) : (
                     <>
                       <pre className="terminal__output">
-                        {auditOutput || 'GOMO STUDIO AUDIT SHELL v1.0\nTapez "rh -v -destrib all users logs" pour lister les utilisateurs.\nTapez "clear" pour effacer la console.\nTapez "exit" pour fermer la session.'}
+                        {auditOutput || 'GOMO STUDIO AUDIT SHELL v1.0\nTapez "rh -h" pour afficher l’aide.'}
                         {'\n~$ '}
                         <span className="terminal__cursor" aria-hidden="true" />
                       </pre>

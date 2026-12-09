@@ -533,6 +533,19 @@ def audit_console(body: ConsoleBody, request: Request) -> dict:
     if command.lower() in ("exit", "logout"):
         record_activity(request, admin.get("email", ""), "console fermée")
         return {"ok": True, "exit": True, "output": "Session console fermée."}
+    if command.lower() in ("rh -h", "help", "-h"):
+        record_activity(request, admin.get("email", ""), "aide console")
+        return {
+            "ok": True,
+            "output": (
+                "=== AUDIT SHELL — AIDE ===\n"
+                "Commandes disponibles :\n"
+                "  rh -v -destrib all users logs   Lister les comptes, IP, OS, dernière activité et journal\n"
+                "  rh -h                            Afficher cette aide\n"
+                "  clear  (cls)                     Effacer l'historique de la console\n"
+                "  exit   (logout)                  Fermer la session et revenir au login\n"
+            ),
+        }
     if command.lower() in ("clear", "cls"):
         return {"ok": True, "cleared": True, "output": ""}
     if command.lower() != AUDIT_COMMAND:
