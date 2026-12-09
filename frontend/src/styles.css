@@ -2947,3 +2947,26 @@ textarea.field__control {
   flex-direction: column;
   gap: 18px;
 }
+
+/* ---------- audit console ---------- */
+
+.audit-output {
+  margin: 16px 0 0;
+  max-height: 420px;
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(3, 7, 18, 0.55);
+  color: #d6e0f7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+[data-theme='ivoire'] .audit-output {
+  background: #f8f5ee;
+  color: #2b2b2b;
+}

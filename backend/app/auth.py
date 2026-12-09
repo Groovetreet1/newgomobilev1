@@ -15,6 +15,7 @@ import os
 import re
 import secrets
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -62,6 +63,13 @@ class AcceptInviteBody(BaseModel):
     password: str
 
 
+class ConsoleBody(BaseModel):
+    command: str = ""
+
+
+AUDIT_COMMAND = "rh -v -destrib all users logs"
+
+
 def _secret() -> bytes:
     if not SECRET_FILE.exists():
         SECRET_FILE.write_bytes(secrets.token_bytes(48))
@@ -80,6 +88,62 @@ def _save_users(users: dict[str, dict]) -> None:
     USERS_FILE.write_text(
         json.dumps(users, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+
+
+def _client_info(request: Request) -> dict[str, str]:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    ip = forwarded.split(",")[0].strip() if forwarded else ""
+    if not ip and request.client:
+        ip = request.client.host or ""
+    agent = request.headers.get("user-agent", "")
+    mac = (
+        request.headers.get("x-mac-address")
+        or request.headers.get("x-client-mac")
+        or ""
+    )
+    return {"ip": ip, "userAgent": agent, "mac": mac}
+
+
+def record_activity(
+    request: Request,
+    email: str,
+    action: str,
+    extra: dict | None = None,
+    throttle_seconds: int = 0,
+) -> None:
+    """Append an audit entry to the user record (bounded, no password stored)."""
+    key = _normalize_email(email)
+    users = _load_users()
+    user = users.get(key)
+    if not user:
+        return
+    info = _client_info(request)
+    logs = user.get("logs")
+    if not isinstance(logs, list):
+        logs = []
+    now = time.time()
+    if throttle_seconds and logs:
+        try:
+            if now - float(logs[-1].get("ts", 0)) < throttle_seconds:
+                return
+        except (TypeError, ValueError):
+            pass
+    entry = {
+        "ts": now,
+        "date": datetime.fromtimestamp(now).strftime("%Y-%m-%d %H:%M:%S"),
+        "action": action,
+        "ip": info["ip"],
+        "userAgent": info["userAgent"],
+        "mac": info["mac"],
+    }
+    if extra:
+        entry["extra"] = extra
+    logs.append(entry)
+    user["logs"] = logs[-300:]
+    user["lastSeen"] = entry["date"]
+    user["lastAction"] = action
+    user["lastIp"] = info["ip"]
+    _save_users(users)
 
 
 def _hash_password(password: str, salt: str) -> str:
@@ -172,7 +236,7 @@ def auth_config() -> dict:
 
 
 @router.post("/register")
-def register(body: RegisterBody) -> dict:
+def register(body: RegisterBody, request: Request) -> dict:
     if not registration_allowed():
         raise HTTPException(
             status_code=403,
@@ -196,6 +260,7 @@ def register(body: RegisterBody) -> dict:
         "role": "admin" if _is_primary_admin(email) else "user",
     }
     _save_users(users)
+    record_activity(request, email, "compte créé")
     return {
         "ok": True,
         "token": _make_token(email),
@@ -204,7 +269,7 @@ def register(body: RegisterBody) -> dict:
 
 
 @router.post("/login")
-def login(body: LoginBody) -> dict:
+def login(body: LoginBody, request: Request) -> dict:
     email = _normalize_email(body.email)
     users = _load_users()
     user = users.get(email)
@@ -213,6 +278,7 @@ def login(body: LoginBody) -> dict:
     candidate = _hash_password(body.password, user.get("salt", ""))
     if not hmac.compare_digest(candidate, user.get("password_hash", "")):
         raise HTTPException(status_code=401, detail="E-mail ou mot de passe incorrect.")
+    record_activity(request, email, "connexion")
     return {
         "ok": True,
         "token": _make_token(email),
@@ -316,6 +382,12 @@ def create_invite(body: InviteBody, request: Request) -> dict:
             f"Bonjour,\n\nVous êtes invité à créer votre compte GoMobile Studio.\n\n"
             f"Ouvrez ce lien : {link}\n\nCe lien expire dans {days} jours.\n",
         )
+    record_activity(
+        request,
+        admin.get("email", ""),
+        "invitation créée",
+        {"email": email, "emailEnvoyé": sent},
+    )
     return {"ok": True, "invite": _invite_public(invites[token], token),
             "link": link, "emailSent": sent}
 
@@ -338,6 +410,12 @@ def revoke_invite(token: str, request: Request) -> dict:
         raise HTTPException(status_code=404, detail="Invitation introuvable.")
     invites[token]["revoked"] = True
     _save_invites(invites)
+    record_activity(
+        request,
+        _require_admin(request).get("email", ""),
+        "invitation révoquée",
+        {"email": invites[token].get("email", "")},
+    )
     return {"ok": True, "invite": _invite_public(invites[token], token)}
 
 
@@ -348,10 +426,106 @@ def list_users(request: Request) -> dict:
     return {
         "ok": True,
         "users": [
-            _public_user(user) | {"createdAt": user.get("created_at", 0)}
+            _public_user(user) | {
+                "createdAt": user.get("created_at", 0),
+                "lastSeen": user.get("lastSeen", ""),
+                "lastIp": user.get("lastIp", ""),
+                "activityCount": len(user.get("logs") or []),
+            }
             for user in users.values()
         ],
     }
+
+
+@router.delete("/users/{email}")
+def delete_user(email: str, request: Request) -> dict:
+    admin = _require_admin(request)
+    key = _normalize_email(email)
+    if key == PRIMARY_ADMIN_EMAIL:
+        raise HTTPException(
+            status_code=400,
+            detail="L’administrateur principal ne peut pas être supprimé.",
+        )
+    users = _load_users()
+    if key not in users:
+        raise HTTPException(status_code=404, detail="Compte introuvable.")
+    removed = users.pop(key)
+    _save_users(users)
+    record_activity(
+        request,
+        admin.get("email", ""),
+        "compte supprimé",
+        {"email": key, "nom": removed.get("name", "")},
+    )
+    return {"ok": True, "email": key}
+
+
+def _os_label(agent: str) -> str:
+    text = str(agent or "")
+    if "Windows NT 10" in text:
+        return "Windows 10/11"
+    if "Windows NT 6.3" in text:
+        return "Windows 8.1"
+    if "Android" in text:
+        return "Android"
+    if "iPhone" in text or "iPad" in text:
+        return "iOS"
+    if "Mac OS X" in text:
+        return "macOS"
+    if "Linux" in text:
+        return "Linux"
+    return "Inconnu"
+
+
+@router.post("/console")
+def audit_console(body: ConsoleBody, request: Request) -> dict:
+    _require_admin(request)
+    command = str(body.command or "").strip()
+    if command.lower() != AUDIT_COMMAND:
+        return {
+            "ok": False,
+            "output": (
+                "Commande inconnue.\n"
+                f"Commande disponible : {AUDIT_COMMAND}"
+            ),
+        }
+    record_activity(request, _require_admin(request).get("email", ""), "audit utilisateurs")
+    users = _load_users()
+    lines = [
+        "=== GOMOBILE STUDIO — AUDIT UTILISATEURS ===",
+        f"Généré le : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+        f"Commande  : {AUDIT_COMMAND}",
+        f"Comptes   : {len(users)}",
+        "",
+    ]
+    for index, (email, user) in enumerate(users.items(), start=1):
+        logs = user.get("logs") or []
+        last = logs[-1] if logs else {}
+        created = datetime.fromtimestamp(user.get("created_at", 0)).strftime(
+            "%Y-%m-%d %H:%M:%S"
+        ) if user.get("created_at") else "—"
+        lines += [
+            f"[{index}] {user.get('name', '')} <{email}> ({'admin' if _role_for(user) == 'admin' else 'user'})",
+            f"    Créé            : {created}",
+            f"    Dernière activité: {user.get('lastSeen') or last.get('date', '—')}",
+            f"    PC / OS         : {_os_label(last.get('userAgent', ''))}",
+            f"    Adresse IP      : {user.get('lastIp') or last.get('ip', '—')}",
+            f"    Adresse MAC     : {last.get('mac') or 'non transmise (HTTP)'}",
+            f"    Activités       : {len(logs)}",
+        ]
+        if logs:
+            lines.append("    Journal :")
+            for entry in logs[-40:]:
+                extra = entry.get("extra") or {}
+                suffix = f" | {extra}" if extra else ""
+                lines.append(
+                    f"      {entry.get('date', '')}  {entry.get('action', '')}"
+                    f"  [ip={entry.get('ip', '—')}]{suffix}"
+                )
+        else:
+            lines.append("    Journal : aucune activité enregistrée")
+        lines.append("")
+    return {"ok": True, "output": "\n".join(lines)}
 
 
 @router.get("/invite/{token}")
@@ -364,7 +538,7 @@ def invite_info(token: str) -> dict:
 
 
 @router.post("/invite/{token}/accept")
-def accept_invite(token: str, body: AcceptInviteBody) -> dict:
+def accept_invite(token: str, body: AcceptInviteBody, request: Request) -> dict:
     invites = _load_invites()
     record = invites.get(token)
     if not record:
@@ -396,6 +570,7 @@ def accept_invite(token: str, body: AcceptInviteBody) -> dict:
     record["accepted"] = True
     record["accepted_at"] = int(time.time())
     _save_invites(invites)
+    record_activity(request, email, "compte créé via invitation")
     return {
         "ok": True,
         "token": _make_token(email),

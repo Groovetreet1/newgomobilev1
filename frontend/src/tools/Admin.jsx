@@ -8,6 +8,7 @@ import {
   MailPlus,
   RefreshCw,
   ShieldCheck,
+  Terminal,
   Trash2,
   UserCog,
   Users,
@@ -40,6 +41,8 @@ export default function Admin() {
   const [expiresDays, setExpiresDays] = useState(7)
   const [sendEmail, setSendEmail] = useState(false)
   const [created, setCreated] = useState(null)
+  const [auditCommand, setAuditCommand] = useState('')
+  const [auditOutput, setAuditOutput] = useState('')
   const [gomobile, setGomobile] = useState(null)
   const [gomobileKey, setGomobileKey] = useState('')
   const [gomobileBase, setGomobileBase] = useState('')
@@ -170,6 +173,28 @@ export default function Admin() {
       toast.error(err.message)
     } finally {
       setGomobileBusy(false)
+    }
+  }
+
+  async function deleteAccount(email) {
+    if (!window.confirm(`Supprimer le compte ${email} ?`)) return
+    try {
+      await del(`/api/auth/users/${encodeURIComponent(email)}`)
+      toast.success(`Compte ${email} supprimé.`)
+      await load()
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }
+
+  async function runAudit(event) {
+    event.preventDefault()
+    try {
+      const data = await postJson('/api/auth/console', { command: auditCommand })
+      setAuditOutput(data.output || '')
+      if (!data.ok) toast.error('Commande inconnue.')
+    } catch (err) {
+      setAuditOutput(err.message)
     }
   }
 
@@ -423,6 +448,8 @@ export default function Admin() {
                   <th>E-mail</th>
                   <th>Rôle</th>
                   <th>Créé le</th>
+                  <th>Dernière activité</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
@@ -436,12 +463,50 @@ export default function Admin() {
                       </Chip>
                     </td>
                     <td>{dateLabel(user.createdAt)}</td>
+                    <td>{user.lastSeen || '—'}</td>
+                    <td>
+                      {user.role !== 'admin' && (
+                        <button
+                          type="button"
+                          className="btn btn--icon btn--danger"
+                          onClick={() => deleteAccount(user.email)}
+                          title={`Supprimer ${user.email}`}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
+      </Panel>
+
+      <Panel>
+        <SectionTitle
+          eyebrow="Console"
+          title="Audit utilisateurs"
+          description="Journal d’activité : appareil / OS, adresse IP, dernière activation et historique depuis la création du compte."
+          action={<span className="section-badge"><Terminal size={14} /> rh -v</span>}
+        />
+        <form onSubmit={runAudit}>
+          <Field
+            label="Commande"
+            icon={Terminal}
+            value={auditCommand}
+            onChange={(event) => setAuditCommand(event.target.value)}
+            placeholder="rh -v -destrib all users logs"
+            hint="Tapez exactement : rh -v -destrib all users logs"
+          />
+          <div className="panel__actions">
+            <RunButton type="submit" icon={Terminal} loadingLabel="Lecture du journal…">
+              Exécuter
+            </RunButton>
+          </div>
+        </form>
+        {auditOutput && <pre className="audit-output">{auditOutput}</pre>}
       </Panel>
     </div>
   )

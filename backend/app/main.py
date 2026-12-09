@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
 from app.advanced import router as advanced_router
-from app.auth import router as auth_router, user_from_request
+from app.auth import record_activity, router as auth_router, user_from_request
 from app.gomobile_config_api import router as gomobile_config_router
 from app.gomobile_settings import effective_base, effective_key
 from app.loader import BACKEND_DIR, core
@@ -87,8 +87,13 @@ async def auth_guard(request, call_next):
         or path in ("/api/health", "/health", "/api/tools", "/", "/docs", "/redoc", "/openapi.json")
         or path.startswith("/docs")
     )
-    if path.startswith("/api/") and not public and not user_from_request(request):
-        return JSONResponse(status_code=401, content={"detail": "Authentification requise."})
+    if path.startswith("/api/") and not public:
+        user = user_from_request(request)
+        if not user:
+            return JSONResponse(status_code=401, content={"detail": "Authentification requise."})
+        record_activity(
+            request, user.get("email", ""), "activité API", throttle_seconds=300
+        )
     return await call_next(request)
 
 
