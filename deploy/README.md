@@ -14,6 +14,16 @@ attend que `/api/health` réponde. Il affiche l'URL publique à la fin.
 
 Sauvegarde de l'état : `bash deploy/backup-storage.sh` → archive horodatée dans `backups/`.
 
+Après le premier démarrage (ou si l'instance a été arrêtée), nettoyer les anciennes
+tâches cron du projet précédent :
+
+```bash
+bash ~/newgomobilev1/deploy/clean-old-crons.sh
+```
+
+Cela retire uniquement les lignes `/opt/og/...` et garde le renouvellement du
+certificat de ce projet.
+
 ## 1. Préparer la VM
 
 - Créer une instance **Ubuntu 22.04 / 24.04** (OCI Compute, shape libre).
