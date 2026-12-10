@@ -13,7 +13,7 @@ services:
       - key: PRIMARY_ADMIN_EMAIL
         value: abdellah.elmahfoudy@gomobile.ma
       - key: APP_BASE_URL
-        value: https://gomobile-studio.onrender.com
+        value: https://go.occasionetgarantie.store
       - key: ALLOW_PUBLIC_REGISTER
         value: "0"
     disk:
