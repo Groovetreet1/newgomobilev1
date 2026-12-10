@@ -116,6 +116,25 @@ Variables d'environnement du backend (voir `deploy/docker-compose.yml`) :
 | `ALLOW_PUBLIC_REGISTER` | `0` pour fermer l'auto-inscription et n'autoriser que les invitations (défaut `1`). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS` | Configuration SMTP optionnelle pour l'envoi automatique des invitations. |
 
+## Déploiement Render (recommandé)
+
+Le dépôt contient un blueprint **`render.yaml`** : un seul service Docker qui sert
+le frontend React via nginx et l'API FastAPI en local sur `127.0.0.1:8000`.
+
+1. Créer un compte Render, puis **New → Blueprint** et sélectionner ce dépôt.
+2. Choisir le plan **Starter** (le disque persistant n'est pas disponible en Free).
+3. Le disque `gomo-storage` est monté sur `/app/backend/storage`.
+4. Renseigner `APP_BASE_URL` avec l'URL réelle du service (par défaut
+   `https://gomobile-studio.onrender.com`) puis redéployer.
+5. **Restaurer l'état local** dans le disque persistant via Render Shell :
+   `users.json`, `auth_secret.key`, `gomobile_settings.json`, `invites.json`.
+   Sans `auth_secret.key`, les tokens existants deviennent invalides ; sans
+   `gomobile_settings.json`, la clé API GoMobile est perdue.
+6. Vérifier `https://<service>.onrender.com/api/health`.
+
+Notes : les services gratuits Render s'endorment après inactivité (démarrage à
+froid). Le plan Starter + disque 1 Go évite cela et conserve les comptes.
+
 ## Déploiement Oracle Cloud (VM Compute)
 
 1. Créer une instance **Oracle Linux / Ubuntu** (OCI Compute), ouvrir le port **80** dans la *Security List* du subnet.
