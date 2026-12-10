@@ -25,7 +25,8 @@ COPY deploy/nginx.render.conf.template /etc/nginx/templates/default.conf.templat
 COPY deploy/entrypoint.render.sh /usr/local/bin/entrypoint.sh
 
 RUN chmod +x /usr/local/bin/entrypoint.sh \
-    && mkdir -p /app/backend/storage
+    && mkdir -p /app/backend/storage \
+    && ln -s /app/backend/storage /app/storage
 
 EXPOSE 10000
 CMD ["/usr/local/bin/entrypoint.sh"]

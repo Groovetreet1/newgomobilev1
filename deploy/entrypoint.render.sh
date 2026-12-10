@@ -5,6 +5,10 @@ PORT="${PORT:-10000}"
 export PORT
 
 mkdir -p /app/backend/storage
+if [ ! -L /app/storage ]; then
+  rm -rf /app/storage
+  ln -s /app/backend/storage /app/storage
+fi
 
 envsubst '${PORT}' \
   < /etc/nginx/templates/default.conf.template \
