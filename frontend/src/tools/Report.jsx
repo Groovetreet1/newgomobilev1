@@ -234,8 +234,9 @@ export default function Report() {
         if (session.sessionId) setBatchSessionId(session.sessionId)
         if (session.organizationId) setBatchOrgId(session.organizationId)
         if (session.sessionCookie) setRememberAdmin(true)
+        else setAdminFieldsOpen(true)
       })
-      .catch(() => {})
+      .catch(() => setAdminFieldsOpen(true))
   }, [])
 
   // ── Mode admin GoMobile ────────────────────────────────────────────────────
@@ -850,6 +851,13 @@ export default function Report() {
                     onChange={(event) => setBatchCampaignIds(event.target.value)}
                     hint='Ex. {"CARTENACTIVE":"uuid-..."}'
                   />
+                  {!rememberAdmin && (
+                    <Notice icon={KeyRound} tone="gold">
+                      Collez le cookie <code>wos_admin_session</code> une seule fois ci-dessus,
+                      puis activez « Mémoriser la session admin ». Il sera remis automatiquement
+                      à chaque ouverture (jusqu’au redémarrage du serveur).
+                    </Notice>
+                  )}
                   <Notice icon={ShieldCheck} tone="gold">
                     Mode identique au bouton « BOA: results (IN files) » du dashboard GoMobile.
                     La session est validée avant la génération.
