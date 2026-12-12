@@ -390,6 +390,7 @@ export default function Campaigns() {
   const [testError, setTestError] = useState('')
   const [catalogue, setCatalogue] = persisted('catalogue', null)
   const [loadingCatalogue, setLoadingCatalogue] = useState(false)
+  const [catalogueOpen, setCatalogueOpen] = useState(false)
   const [catalogueError, setCatalogueError] = useState('')
   const [selection, setSelection] = persisted('selection', { audience: '', flow: '', did: '' })
   const [operationBusy, setOperationBusy] = useState(false)
@@ -911,7 +912,35 @@ export default function Campaigns() {
               </Panel>
             )}
 
-            <Panel>
+            <Panel className="panel--compact">
+              <button
+                type="button"
+                className="result-heading"
+                onClick={() => setCatalogueOpen((value) => !value)}
+                aria-expanded={catalogueOpen}
+              >
+                <span className="result-heading__icon"><Layers3 size={18} /></span>
+                <span className="result-heading__text">
+                  <strong>Ressources du compte · Catalogue</strong>
+                  <small>
+                    {catalogue
+                      ? `${(catalogue.audiences || []).length} audience(s) · ${(catalogue.flows || []).length} flux · ${(catalogue.dids || []).length} DID`
+                      : 'Audiences, flux et DID disponibles sur votre compte'}
+                  </small>
+                </span>
+                <motion.span animate={{ rotate: catalogueOpen ? 180 : 0 }}>
+                  <ChevronDown size={18} />
+                </motion.span>
+              </button>
+
+              <AnimatePresence initial={false}>
+              {catalogueOpen && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  style={{ overflow: 'hidden' }}
+                >
               <SectionTitle
                 eyebrow="Ressources du compte"
                 title="Charger le catalogue"
@@ -1009,49 +1038,17 @@ export default function Campaigns() {
                   </motion.button>
                 </div>
               )}
+                </motion.div>
+              )}
+              </AnimatePresence>
             </Panel>
 
-            <Panel>
-              <SectionTitle
-                eyebrow="Opérations avancées"
-                title="Toutes les opérations GoMobile"
-                description="Les mêmes appels que gomobile_api.py : campagnes, audiences, appels et exports."
-                action={<span className="section-badge section-badge--mint"><ShieldCheck size={14} /> clé connectée</span>}
-              />
-              <div className="catalogue-list">
-                {[
-                  ['me', 'Compte (users/me)'],
-                  ['list_campaigns', 'Liste des campagnes'],
-                  ['list_calls', 'Appels récents'],
-                  ['create_calls_export', 'Créer un export appels'],
-                  ['fetch_calls_export_records', 'Récupérer les appels exportés'],
-                  ['disconnect', 'Déconnecter'],
-                ].map(([action, label]) => (
-                  <motion.button
-                    key={action}
-                    type="button"
-                    className={action === 'disconnect' ? 'btn btn--ghost' : 'btn btn--secondary'}
-                    disabled={operationBusy}
-                    onClick={() => runOperation(action)}
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.97 }}
-                  >
-                    {label}
-                  </motion.button>
-                ))}
-              </div>
-              <InlineError message={operationError} />
-              {operationResult && (
-                <pre className="operation-preview">
-                  {JSON.stringify(operationResult, null, 2).slice(0, 4000)}
-                </pre>
-              )}
-            </Panel>
           </motion.div>
         )}
 
         {step === 2 && (
           <motion.div key="step-2" className="campaign-step" variants={STEP_VARIANTS} initial="hidden" animate="show" exit="exit">
+            {boaLists.length === 0 && (
             <Panel className="panel--compact">
               <SectionTitle
                 eyebrow="Étape 2 sur 5"
@@ -1091,6 +1088,7 @@ export default function Campaigns() {
               </div>
               <InlineError message={prepareError} />
             </Panel>
+            )}
 
             <AnimatePresence mode="wait">
               {preparing && (

@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowRightLeft,
   CheckCheck,
-  ChevronDown,
   Copy,
   FileText,
   ListFilter,
@@ -18,7 +17,7 @@ import { usePipeline } from '../PipelineContext.jsx'
 import { containerVariants, itemVariants, listVariants, rowVariants } from '../motion.js'
 import { useToast } from '../components/Toast.jsx'
 import Dropzone from '../components/Dropzone.jsx'
-import { DataTable, DownloadList, StatCard } from '../components/ResultPanel.jsx'
+import { DownloadList, StatCard } from '../components/ResultPanel.jsx'
 import { EmptyState, ErrorState, LoadingState, Notice, Panel, RunButton, SectionTitle } from '../components/ui.jsx'
 
 export default function Avt() {
@@ -26,7 +25,6 @@ export default function Avt() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
-  const [open, setOpen] = useState({})
   const toast = useToast()
   const { setBoaLists, boaLists, navigate } = usePipeline()
 
@@ -43,7 +41,6 @@ export default function Avt() {
       files.forEach((file) => form.append('files', file))
       const data = await postForm('/api/boa/clean', form)
       setResult(data)
-      setOpen({})
       // The cleaned XLSX files are handed over to the campaign automation.
       const prepared = (data.results || [])
         .map((item) => item.validFile && ({
@@ -128,66 +125,28 @@ export default function Avt() {
                 action={<span className="section-badge section-badge--mint"><CheckCheck size={14} /> Terminé</span>}
               />
               <motion.div className="stats-grid stats-grid--compact" variants={listVariants} initial="hidden" animate="show">
-                {results.map((item) => (
+                {[
+                  { label: 'Entrées', key: 'input', tone: 'blue', icon: ListFilter },
+                  { label: 'Valides', key: 'valid', tone: 'mint', icon: CheckCheck },
+                  { label: 'Invalides', key: 'invalid', tone: 'red', icon: XCircle },
+                  { label: 'Doublons', key: 'duplicates', tone: 'gold', icon: Copy },
+                  { label: 'GSM vides', key: 'gsmEmpty', tone: 'violet', icon: ArrowRightLeft },
+                ].map((stat) => (
                   <StatCard
-                    key={item.name}
-                    label={item.name}
-                    value={item.stats?.valid}
-                    suffix={`/${item.stats?.input ?? 0} valides`}
-                    tone="mint"
-                    icon={ListFilter}
+                    key={stat.key}
+                    label={stat.label}
+                    value={results.reduce((total, item) => total + (Number(item.stats?.[stat.key]) || 0), 0)}
+                    tone={stat.tone}
+                    icon={stat.icon}
                   />
                 ))}
               </motion.div>
+              <DownloadList
+                files={results.flatMap((item) => [item.validFile, item.invalidFile].filter(Boolean))}
+                title="Fichiers par liste"
+                compact
+              />
             </Panel>
-
-            {results.map((item, index) => {
-              const expanded = open[index] ?? index === 0
-              return (
-                <Panel key={`${item.name}-${index}`}>
-                  <button
-                    type="button"
-                    className="result-heading"
-                    onClick={() => setOpen((current) => ({ ...current, [index]: !expanded }))}
-                  >
-                    <span className="result-heading__icon"><FileText size={18} /></span>
-                    <span className="result-heading__text">
-                      <strong>{item.name}</strong>
-                      <small>{item.stats?.valid ?? 0} valides · {item.stats?.invalid ?? 0} invalides · {item.stats?.duplicates ?? 0} doublons</small>
-                    </span>
-                    <motion.span animate={{ rotate: expanded ? 180 : 0 }}>
-                      <ChevronDown size={18} />
-                    </motion.span>
-                  </button>
-
-                  <AnimatePresence initial={false}>
-                    {expanded && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="result-body"
-                      >
-                        <motion.div className="stat-row" variants={listVariants} initial="hidden" animate="show">
-                          <StatCard label="Entrées" value={item.stats?.input} tone="blue" icon={ListFilter} />
-                          <StatCard label="Valides" value={item.stats?.valid} tone="mint" icon={CheckCheck} />
-                          <StatCard label="Invalides" value={item.stats?.invalid} tone="red" icon={XCircle} />
-                          <StatCard label="Doublons" value={item.stats?.duplicates} tone="gold" icon={Copy} />
-                          <StatCard label="GSM vides" value={item.stats?.gsmEmpty} tone="violet" icon={ArrowRightLeft} />
-                        </motion.div>
-                        <DataTable columns={item.columns} rows={item.rows} emptyText="Aucune ligne à afficher" />
-                        <DownloadList
-                          files={[item.validFile, item.invalidFile].filter(Boolean)}
-                          title="Fichiers de ce contact"
-                          compact
-                        />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </Panel>
-              )
-            })}
 
             {boaLists.length > 0 && (
               <Panel>
