@@ -20,8 +20,10 @@ from typing import Any
 from urllib.parse import quote, unquote
 
 import pandas as pd
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
+from pydantic import BaseModel
 
+from app.auth import _require_admin
 from app.gomobile_settings import effective_base, effective_key
 from app.loader import BACKEND_DIR, core
 from gomobile_api import (
@@ -37,6 +39,46 @@ from gomobile_api import (
 )
 
 router = APIRouter(prefix="/api")
+
+# Admin session cookie kept in RAM only. Never written to disk or logged.
+# Cleared automatically when the backend process restarts.
+_ADMIN_SESSIONS: dict[str, dict] = {}
+
+
+class AdminSessionBody(BaseModel):
+    sessionCookie: str = ""
+    sessionId: str = ""
+    organizationId: str = ""
+    remember: bool = False
+
+
+@router.get("/boa/admin-session")
+def get_admin_session(request: Request) -> dict:
+    admin = _require_admin(request)
+    return {"ok": True, "session": _ADMIN_SESSIONS.get(admin.get("email", ""), {})}
+
+
+@router.post("/boa/admin-session")
+def save_admin_session(body: AdminSessionBody, request: Request) -> dict:
+    admin = _require_admin(request)
+    key = admin.get("email", "")
+    if not body.remember:
+        _ADMIN_SESSIONS.pop(key, None)
+        return {"ok": True, "session": {}}
+    session = {
+        "sessionCookie": str(body.sessionCookie or "").strip(),
+        "sessionId": str(body.sessionId or "").strip(),
+        "organizationId": str(body.organizationId or "").strip(),
+    }
+    _ADMIN_SESSIONS[key] = session
+    return {"ok": True, "session": session}
+
+
+@router.delete("/boa/admin-session")
+def clear_admin_session(request: Request) -> dict:
+    admin = _require_admin(request)
+    _ADMIN_SESSIONS.pop(admin.get("email", ""), None)
+    return {"ok": True, "session": {}}
 
 
 def _admin_base(value: str) -> str:

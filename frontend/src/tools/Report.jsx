@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   Activity,
@@ -22,12 +22,12 @@ import {
   Sparkles,
   Timer,
 } from 'lucide-react'
-import { postForm, postJson } from '../api.js'
+import { del, get, postForm, postJson } from '../api.js'
 import { containerVariants, listVariants } from '../motion.js'
 import { useToast } from '../components/Toast.jsx'
 import { usePipeline } from '../PipelineContext.jsx'
 import Dropzone from '../components/Dropzone.jsx'
-import Field from '../components/Field.jsx'
+import Field, { Toggle } from '../components/Field.jsx'
 import { DataTable, DownloadList, StatsGrid, StatCard } from '../components/ResultPanel.jsx'
 import {
   Chip,
@@ -210,6 +210,7 @@ export default function Report() {
   const [batchOrgId, setBatchOrgId] = useState('a09d4fcd-6975-4af8-8cc8-f662e0321b82')
   const [batchSessionCookie, setBatchSessionCookie] = useState('')
   const [batchSessionId, setBatchSessionId] = useState('')
+  const [rememberAdmin, setRememberAdmin] = useState(false)
   const [batchCampaignIds, setBatchCampaignIds] = useState('')
   const [adminValidation, setAdminValidation] = useState(null)
   const [validatingAdmin, setValidatingAdmin] = useState(false)
@@ -224,6 +225,18 @@ export default function Report() {
   const [batchError, setBatchError] = useState('')
   const [expandedCampaigns, setExpandedCampaigns] = useState([])
   const [batchStep, setBatchStep] = useState(1)
+
+  useEffect(() => {
+    get('/api/boa/admin-session')
+      .then((data) => {
+        const session = data?.session || {}
+        if (session.sessionCookie) setBatchSessionCookie(session.sessionCookie)
+        if (session.sessionId) setBatchSessionId(session.sessionId)
+        if (session.organizationId) setBatchOrgId(session.organizationId)
+        if (session.sessionCookie) setRememberAdmin(true)
+      })
+      .catch(() => {})
+  }, [])
 
   // ── Mode admin GoMobile ────────────────────────────────────────────────────
   const [adminOpen, setAdminOpen] = useState(false)
@@ -804,7 +817,31 @@ export default function Report() {
                     icon={KeyRound}
                     value={batchSessionCookie}
                     onChange={(event) => setBatchSessionCookie(event.target.value)}
-                    hint="Jamais stocké sur le disque"
+                    hint="Jamais stocké sur le disque — mémoire serveur seulement"
+                  />
+                  <Toggle
+                    label="Mémoriser la session admin"
+                    description="Conservée en RAM côté backend, effacée au redémarrage du serveur."
+                    checked={rememberAdmin}
+                    onChange={async (value) => {
+                      setRememberAdmin(value)
+                      try {
+                        if (value) {
+                          await postJson('/api/boa/admin-session', {
+                            sessionCookie: batchSessionCookie,
+                            sessionId: batchSessionId,
+                            organizationId: batchOrgId,
+                            remember: true,
+                          })
+                          toast.success('Session mémorisée jusqu’au redémarrage.')
+                        } else {
+                          await del('/api/boa/admin-session')
+                          toast.info('Session oubliée.')
+                        }
+                      } catch (err) {
+                        toast.error(err.message)
+                      }
+                    }}
                   />
                   <Field
                     label="IDs campagnes (JSON prefix → ID, optionnel)"
