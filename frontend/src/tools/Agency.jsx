@@ -473,7 +473,7 @@ export default function Agency() {
                 action={<span className="section-badge"><Building2 size={14} /> Agence</span>}
               />
 
-              <div className="form-grid form-grid--three">
+              <div className={`form-grid ${isRma ? 'form-grid--two' : 'form-grid--three'}`}>
                 <Field
                   label="Format de sortie"
                   as="select"
@@ -493,13 +493,14 @@ export default function Agency() {
                   <option value="FR">FR — jour/mois/année</option>
                   <option value="US">US — mois/jour/année</option>
                 </Field>
-                <Field
-                  label="Code agence (optionnel)"
-                  placeholder="Ex. AG-104"
-                  value={agencyCode}
-                  onChange={(event) => setAgencyCode(event.target.value)}
-                  hint={isRma ? 'Utilisé pour le traitement RMA' : undefined}
-                />
+                {!isRma && (
+                  <Field
+                    label="Code agence (optionnel)"
+                    placeholder="Ex. AG-104"
+                    value={agencyCode}
+                    onChange={(event) => setAgencyCode(event.target.value)}
+                  />
+                )}
               </div>
 
               <AnimatePresence initial={false}>
@@ -545,58 +546,6 @@ export default function Agency() {
                   </motion.div>
                 )}
 
-                {isRma && (
-                  <motion.div
-                    key="options-rma"
-                    className="field-block"
-                    initial={{ opacity: 0, y: -6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.2 }}
-                  >
-                    <div className="form-grid form-grid--three">
-                      <Field
-                        label="Code base manuel (4 chiffres)"
-                        placeholder="Ex. 1234"
-                        value={codeBaseManuel}
-                        onChange={(event) => setCodeBaseManuel(event.target.value)}
-                      />
-                      <Field
-                        label="Mois"
-                        placeholder="Ex. 01"
-                        value={mois}
-                        onChange={(event) => setMois(event.target.value)}
-                      />
-                      <Field
-                        label="Année"
-                        placeholder="Ex. 2026"
-                        value={annee}
-                        onChange={(event) => setAnnee(event.target.value)}
-                      />
-                    </div>
-                    <div className="form-grid form-grid--two">
-                      <Field
-                        label="Ancien préfixe"
-                        placeholder="Ex. ANCIEN"
-                        value={ancienPrefixe}
-                        onChange={(event) => setAncienPrefixe(event.target.value)}
-                      />
-                      <Field
-                        label="Nouveau préfixe"
-                        placeholder="Ex. NOUVEAU"
-                        value={nouveauPrefixe}
-                        onChange={(event) => setNouveauPrefixe(event.target.value)}
-                      />
-                    </div>
-                    <div className="toggle-block">
-                      <Toggle
-                        label="Forcer la régénération de tous les numéros"
-                        checked={forceRegenererTous}
-                        onChange={setForceRegenererTous}
-                      />
-                    </div>
-                  </motion.div>
-                )}
               </AnimatePresence>
 
               <div className="field-block">
