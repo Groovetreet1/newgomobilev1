@@ -797,6 +797,25 @@ export default function Campaigns() {
     setRetries([14, 16.5])
   }
 
+  // Repart d'une opération vierge : listes, vérifications, résultats et options
+  // sont effacés. La connexion GoMobile et la clé API restent en place.
+  function startNewOperation() {
+    setFiles([])
+    setPreparedLists([])
+    setCheckResult(null)
+    setCheckError('')
+    setPrepareError('')
+    setRunResult(null)
+    setRunError('')
+    setOperationResult(null)
+    setOperationError('')
+    setConfirmed(false)
+    setOptions({ ...DEFAULT_OPTIONS })
+    setDidManual('')
+    resetCampaign()
+    setStep(1)
+  }
+
   return (
     <motion.div className="tool" variants={containerVariants} initial="hidden" animate="show">
       <Stepper
@@ -1401,14 +1420,9 @@ export default function Campaigns() {
                   🚀 Lancer l’automatisation
                 </RunButton>
                 {runResult && (
-                  <motion.button
-                    type="button"
-                    className="btn btn--ghost"
-                    onClick={() => { setRunResult(null); setRunError('') }}
-                    whileHover={{ y: -2 }}
-                  >
-                    Nouveau lancement
-                  </motion.button>
+                  <RunButton icon={RotateCcw} onClick={startNewOperation}>
+                    Nouvelle opération
+                  </RunButton>
                 )}
               </div>
             </Panel>
