@@ -3413,3 +3413,19 @@ textarea.field__control {
   background: #b9c6bd;
   box-shadow: 0 0 8px rgba(185, 198, 189, 0.4);
 }
+
+:root[data-theme='sombre'] {
+  color-scheme: dark;
+}
+
+:root[data-theme='sombre'] .topbar__titles h1 {
+  background: none;
+  color: #eef0f4;
+  -webkit-text-fill-color: #eef0f4;
+}
+
+:root[data-theme='sombre'] .field__control--select,
+:root[data-theme='sombre'] .field__control--select option {
+  background: #15181f;
+  color: #e8ebf0;
+}
