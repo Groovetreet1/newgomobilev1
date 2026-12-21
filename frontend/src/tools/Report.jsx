@@ -17,6 +17,7 @@ import {
   Layers3,
   PhoneCall,
   Play,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -464,6 +465,19 @@ export default function Report() {
     setExpandedCampaigns((current) =>
       current.includes(prefix) ? current.filter((item) => item !== prefix) : [...current, prefix],
     )
+  }
+
+  // Repart d'une opération vierge : fichiers, résultats et étapes sont effacés,
+  // mais la session admin mémorisée et les réglages API restent en place.
+  function startNewOperation() {
+    setBatchOutFiles([])
+    setBatchCallFiles([])
+    setBatchResult(null)
+    setBatchError('')
+    setBatchCampaignIds('')
+    setAdminValidation(null)
+    setExpandedCampaigns([])
+    setBatchStep(1)
   }
 
   return (
@@ -1103,16 +1117,9 @@ export default function Report() {
               )}
 
               <div className="panel__actions panel__actions--end">
-                <GhostButton
-                  icon={ArrowLeft}
-                  onClick={() => {
-                    setBatchResult(null)
-                    setBatchError('')
-                    setBatchStep(1)
-                  }}
-                >
-                  Nouvelle génération
-                </GhostButton>
+                <RunButton icon={RotateCcw} onClick={startNewOperation}>
+                  Nouvelle opération
+                </RunButton>
               </div>
               </motion.div>
             )}
