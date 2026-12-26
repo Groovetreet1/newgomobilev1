@@ -800,8 +800,12 @@ export default function Campaigns() {
   // Repart d'une opération vierge : listes, vérifications, résultats et options
   // sont effacés. La connexion GoMobile et la clé API restent en place.
   function startNewOperation() {
+    setBoaLists([])
     setFiles([])
     setPreparedLists([])
+    setSelection({ audience: '', flow: '', did: '' })
+    setCatalogueOpen(false)
+    setOptionsOpen(false)
     setCheckResult(null)
     setCheckError('')
     setPrepareError('')
