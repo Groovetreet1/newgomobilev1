@@ -998,6 +998,52 @@ class GomobileAPI:
         )
         return extract_item(response)
 
+    def get_ingestion_job(self, job_id: str) -> dict:
+        """Statut d'un job d'import de contacts (traitement asynchrone)."""
+        return extract_item(self.get(f"/contact/ingestion/jobs/{job_id}"))
+
+    def wait_for_ingestion_job(
+        self,
+        execute_response: dict,
+        poll_interval: float = 1.0,
+        timeout: float = 180.0,
+    ) -> dict:
+        """Attend la fin de l'import asynchrone et renvoie le job terminal.
+
+        `POST /contact/ingestion/execute` répond `status: pending` avec un
+        `jobId` : les contacts ne sont liés à l'audience qu'une fois le job
+        `completed`. Sans cette attente, l'audience paraît vide au premier
+        lancement et la campagne n'est pas créée.
+        """
+        execute_data = extract_item(execute_response)
+        if not isinstance(execute_data, dict):
+            return execute_data
+        job_id = str(_first(execute_data, "jobId", "job_id", default="") or "")
+        last_status = str(_first(execute_data, "status", "state", default="") or "").lower()
+        if not job_id or last_status in {"completed", "failed", "error", "cancelled", "canceled"}:
+            return execute_data
+
+        deadline = time.time() + max(timeout, 10.0)
+        last = execute_data
+        while time.time() < deadline:
+            info = self.get_ingestion_job(job_id)
+            last = extract_item(info) if isinstance(info, dict) else execute_data
+            last_status = str(_first(last, "status", "state", default="") or "").lower()
+            if last_status == "completed":
+                return last
+            if last_status in {"failed", "error", "cancelled", "canceled"}:
+                raise GomobileAPIError(
+                    f"L'import des contacts a échoué (statut : {last_status}).",
+                    payload=last,
+                )
+            time.sleep(max(poll_interval, 0.5))
+
+        raise GomobileAPIError(
+            f"L'import des contacts n'est pas terminé après {int(timeout)}s "
+            f"(dernier statut : {last_status or '?'})",
+            payload=last,
+        )
+
     # -- Flows ------------------------------------------------------------
     def list_flows(self, channel_type: Optional[str] = None) -> list:
         params = {"channelType": channel_type} if channel_type else None

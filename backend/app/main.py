@@ -1099,7 +1099,7 @@ async def campaigns_launch(payload: dict) -> dict:
         validation = api.validate_ingestion(
             session_id, [{"column": column, "field": "primaryPhone"}]
         )
-        api.execute_ingestion(session_id)
+        api.wait_for_ingestion_job(api.execute_ingestion(session_id))
         steps.append({
             "label": "Contacts importés",
             "detail": f"Session {session_id} · colonne {column} · {jsonable(validation)[:120]}",

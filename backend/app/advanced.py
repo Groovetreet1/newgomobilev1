@@ -1149,20 +1149,30 @@ def campaigns_run(payload: dict) -> dict:
                 session_id, [{"column": column, "field": "primaryPhone"}]
             )
             validation_counts = core["_import_counts"](validation)
-            execute_response = api.execute_ingestion(session_id)
+            # L'API GoMobile traite l'import en arrière-plan : attendre la fin
+            # du job avant de lire le nombre de contacts de l'audience.
+            execute_response = api.wait_for_ingestion_job(
+                api.execute_ingestion(session_id)
+            )
 
             def _count(*keys: str):
                 return core["_first_count"](execute_response, *keys)
 
+            imported = _count("importedCount", "imported", "successCount", "totalImported")
+            created = _count("createdCount", "created")
+            updated = _count("updatedCount", "updated")
+            linked = _count("audienceLinkedCount", "linkedCount", "audienceLinked")
+            if imported is None:
+                imported = (created or 0) + (updated or 0) if (created is not None or updated is not None) else linked
             counts = {
                 "valid": validation_counts[0],
                 "invalid": validation_counts[1],
                 "existing": validation_counts[2],
-                "imported": _count("importedCount", "imported", "successCount", "totalImported"),
-                "created": _count("createdCount", "created"),
-                "updated": _count("updatedCount", "updated"),
+                "imported": imported,
+                "created": created,
+                "updated": updated,
                 "failed": _count("failedCount", "failed"),
-                "linked": _count("audienceLinkedCount", "linkedCount", "audienceLinked"),
+                "linked": linked,
             }
             steps.append(
                 f"Import {audience_name} : {counts['imported']} importés · "
