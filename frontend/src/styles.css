@@ -3429,3 +3429,35 @@ textarea.field__control {
   background: #15181f;
   color: #e8ebf0;
 }
+
+/* RMA —-identit Agence / Utilisateur (copie rapide) */
+.rma-identity {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: rgba(120, 140, 175, 0.06);
+  border: 1px solid rgba(120, 140, 175, 0.18);
+}
+
+.rma-identity__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rma-identity__row .field__label {
+  margin: 0;
+  min-width: 96px;
+}
+
+.rma-identity__value {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rma-identity__copy {
+  margin-left: auto;
+}

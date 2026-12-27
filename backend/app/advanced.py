@@ -1545,6 +1545,163 @@ def _bytes_payload(value: Any) -> bytes:
 
 
 # --------------------------------------------------------------------------- #
+# RMA — Agence + Utilisateur depuis UserSI_Actifs_FINAL.xlsx via Intermediaire
+# --------------------------------------------------------------------------- #
+
+_USERSI_REFERENCE = STORAGE / "UserSI_Actifs_FINAL.xlsx"
+_USERSI_REFERENCE_URL = (
+    "https://raw.githubusercontent.com/Groovetreet1/newgomobilev1/main/"
+    "backend/storage/UserSI_Actifs_FINAL.xlsx"
+)
+
+
+def _ensure_usersi_reference() -> None:
+    if _USERSI_REFERENCE.exists() and _USERSI_REFERENCE.stat().st_size > 0:
+        return
+    try:
+        import requests
+
+        resp = requests.get(_USERSI_REFERENCE_URL, timeout=30)
+        resp.raise_for_status()
+        _USERSI_REFERENCE.write_bytes(resp.content)
+    except Exception:
+        pass
+
+
+def _norm_rma(value: Any) -> str:
+    import unicodedata
+
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return re.sub(r"[^A-Z0-9]+", " ", text.upper()).strip()
+
+
+def _build_rma_name_index(by_code: dict) -> dict[str, dict]:
+    """Indexe les libellés du mapping agences vers les entrées UserSI."""
+    by_name: dict[str, dict] = {}
+    mapping = core["MAPPING_AGENCES_DEFAULT"] or core["load_mapping_agences_from_file"]()
+    for code, label in mapping.items():
+        normed = _norm_rma(label)
+        if normed in by_code:
+            by_name[normed] = by_code[normed]
+        elif normed and code in by_code:
+            by_name[normed] = by_code[code]
+    for code, entry in by_code.items():
+        by_name.setdefault(_norm_rma(entry["agence"]), entry)
+    return by_name
+
+
+def _load_usersi_reference(data: bytes | None = None) -> tuple[dict, dict, int]:
+    """Charge UserSI_Actifs_FINAL.xlsx → (par_code, par_nom, nb_lignes)."""
+    if data is None:
+        _ensure_usersi_reference()
+        if not _USERSI_REFERENCE.exists():
+            raise ValueError("Fichier UserSI_Actifs_FINAL.xlsx introuvable sur le serveur.")
+        data = _USERSI_REFERENCE.read_bytes()
+    try:
+        df = pd.read_excel(io.BytesIO(data), sheet_name="Users SI actifs", engine="openpyxl")
+    except ValueError:
+        df = pd.read_excel(io.BytesIO(data), sheet_name=0, engine="openpyxl")
+    df.columns = [str(col).strip() for col in df.columns]
+    required = {"Code agence", "Nom agence", "Nom user SI"}
+    if not required.issubset(set(df.columns)):
+        raise ValueError("Référence UserSI : colonnes Nom agence, Code agence, Nom user SI requises.")
+    by_code: dict[str, dict] = {}
+    for _, row in df.iterrows():
+        code = str(row.get("Code agence") or "").strip().upper()
+        if not code or code == "NAN":
+            continue
+        entry = by_code.setdefault(
+            code,
+            {"code": code, "agence": str(row.get("Nom agence") or "").strip(), "users": []},
+        )
+        if not entry["agence"]:
+            entry["agence"] = str(row.get("Nom agence") or "").strip()
+        user = str(row.get("Nom user SI") or "").strip()
+        if (
+            user and user.upper() != "NAN"
+            and not user.lower().startswith("ccl_") and "null" not in user.lower()
+            and user not in entry["users"]
+        ):
+            entry["users"].append(user)
+    by_name = _build_rma_name_index(by_code)
+    return by_code, by_name, len(df)
+
+
+def _resolve_intermediaire(
+    value: Any,
+    by_code: dict,
+    by_name: dict,
+) -> tuple[dict | None, str]:
+    raw = str(value or "").strip()
+    if not raw or raw.upper() == "NAN":
+        return None, "Intermediaire vide"
+    if raw.upper() in by_code:
+        return by_code[raw.upper()], "code agence"
+    normed = _norm_rma(raw)
+    if normed in by_name:
+        return by_name[normed], "nom agence (mapping)"
+    digits = "".join(char for char in raw if char.isdigit())
+    if digits:
+        suffix = digits[-4:]
+        hits = [
+            entry for code, entry in by_code.items()
+            if re.search(r"(\d+)$", code) and re.search(r"(\d+)$", code).group(1)[-4:] == suffix
+        ]
+        if len(hits) == 1:
+            return hits[0], "code 4 chiffres"
+    return None, "non trouvé dans UserSI_Actifs_FINAL"
+
+
+@router.post("/rma/identify")
+async def rma_identify(
+    files: list[UploadFile] = File(...),
+    reference: UploadFile | None = File(None),
+) -> dict:
+    """Pour chaque fichier RMA traité, déduit Agence + Utilisateur depuis Intermediaire."""
+    try:
+        ref_bytes = await reference.read() if reference is not None else None
+        by_code, by_name, ref_rows = _load_usersi_reference(ref_bytes or None)
+        out: list[dict] = []
+        for upload in files:
+            name = upload.filename or "fichier.xlsx"
+            data = await upload.read()
+            lower = name.lower()
+            if lower.endswith(".csv"):
+                df = pd.read_csv(io.BytesIO(data), sep=None, engine="python")
+            elif lower.endswith(".xls"):
+                df = pd.read_excel(io.BytesIO(data), engine="xlrd")
+            else:
+                df = pd.read_excel(io.BytesIO(data), engine="openpyxl")
+            columns = [str(col).strip() for col in df.columns]
+            df.columns = columns
+            inter_col = next((col for col in columns if _norm_rma(col) == "INTERMEDIAIRE"), None)
+            if not inter_col:
+                out.append({"name": name, "agence": "", "codeAgence": "", "users": [],
+                            "intermediaire": "", "reason": "Colonne Intermediaire absente"})
+                continue
+            values = [str(v).strip() for v in df[inter_col].dropna().unique() if str(v).strip()]
+            resolved = None
+            chosen = ""
+            for value in values:
+                entry, _ = _resolve_intermediaire(value, by_code, by_name)
+                if entry:
+                    resolved, chosen = entry, value
+                    break
+            out.append({
+                "name": name,
+                "intermediaire": chosen,
+                "agence": resolved["agence"] if resolved else "",
+                "codeAgence": resolved["code"] if resolved else "",
+                "users": resolved["users"] if resolved else [],
+                "reason": "" if resolved else "Intermediaire non résolu",
+            })
+        return {"ok": True, "referenceRows": ref_rows, "files": out}
+    except Exception as exc:
+        raise _fail(exc) from exc
+
+
+# --------------------------------------------------------------------------- #
 # RMA — matching Intermediaire → Agence / Utilisateur via UserSI_Actifs_FINAL
 # --------------------------------------------------------------------------- #
 
@@ -1620,7 +1777,7 @@ def _load_usersi_reference(data: bytes | None = None) -> tuple[dict, dict, int]:
         if user and user.upper() != "NAN" and not user.lower().startswith("ccl_") and "null" not in user.lower():
             if user not in entry["users"]:
                 entry["users"].append(user)
-    return by_code, {}, len(df)
+    return by_code, _build_rma_name_index(by_code), len(df)
 
 
 def _resolve_intermediaire(
@@ -1661,14 +1818,7 @@ async def rma_match_files(
     """
     try:
         ref_bytes = await reference.read() if reference is not None else None
-        by_code, _, ref_rows = _load_usersi_reference(ref_bytes or None)
-        by_name: dict[str, dict] = {}
-        for code, label in (core["MAPPING_AGENCES_DEFAULT"] or {}).items():
-            normed = _norm_rma(label)
-            if normed in by_code:
-                by_name[normed] = by_code[normed]
-        for code, entry in by_code.items():
-            by_name.setdefault(_norm_rma(entry["agence"]), entry)
+        by_code, by_name, ref_rows = _load_usersi_reference(ref_bytes or None)
 
         matched_files: list[dict] = []
         unmatched: list[dict] = []

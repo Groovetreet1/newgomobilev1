@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CheckCheck,
   ChevronDown,
+  ClipboardCopy,
   Copy,
   Download,
   FileSpreadsheet,
@@ -24,6 +25,7 @@ import {
   UploadCloud,
 } from 'lucide-react'
 import { get, postForm, postJson } from '../api.js'
+import { identifyRmaFiles } from './rmaIdentity.js'
 import { containerVariants, listVariants } from '../motion.js'
 import { useToast } from '../components/Toast.jsx'
 import Dropzone from '../components/Dropzone.jsx'
@@ -95,6 +97,8 @@ export default function Agency() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [naOpen, setNaOpen] = useState({})
+  const [rmaIdentity, setRmaIdentity] = useState([])
+  const [identifying, setIdentifying] = useState(false)
 
   // Analyse
   const [analysisFiles, setAnalysisFiles] = useState([])
@@ -202,6 +206,7 @@ export default function Agency() {
     setError('')
     setResult(null)
     setNaOpen({})
+    setRmaIdentity([])
     try {
       const form = new FormData()
       files.forEach((file) => form.append('files', file))
@@ -220,11 +225,36 @@ export default function Agency() {
       const data = await postForm('/api/agency/process', form)
       setResult(data)
       toast.success(`${data.results?.length || 0} fichier(s) agence traité(s).`)
+      if (kind === 'rma' && data.results?.some((item) => item.file?.url)) {
+        setIdentifying(true)
+        try {
+          const identities = await identifyRmaFiles(
+            data.results.filter((item) => item.file?.url).map((item) => ({
+              name: item.file.name, url: item.file.url,
+            })),
+          )
+          setRmaIdentity(identities)
+        } catch (identityErr) {
+          toast.error(`Identification Agence/Utilisateur : ${identityErr.message}`)
+        } finally {
+          setIdentifying(false)
+        }
+      }
     } catch (err) {
       setError(err.message)
       toast.error(err.message)
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function copyValue(text, label) {
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      toast.success(`${label} copié : ${text}`)
+    } catch {
+      toast.error('Copie impossible — autorisez le presse-papiers dans le navigateur.')
     }
   }
 
@@ -610,16 +640,94 @@ export default function Agency() {
                     </motion.div>
                   </Panel>
 
-                  {results.map((item, index) => (
-                    <Panel key={`${item.name}-${index}`}>
-                      <SectionTitle
-                        title={item.name}
-                        description="Aperçu du classeur généré et téléchargement individuel."
-                      />
-                      <DataTable columns={item.columns} rows={item.rows} emptyText="Aucune ligne à afficher" />
-                      <DownloadList files={[item.file].filter(Boolean)} compact />
-                    </Panel>
-                  ))}
+                  {results.map((item, index) => {
+                    const identity = rmaIdentity.find((entry) => entry.name === item.file?.name)
+                    const agence = identity?.agence || ''
+                    const users = identity?.users || []
+                    const user = users[0] || ''
+                    return (
+                      <Panel key={`${item.name}-${index}`}>
+                        <SectionTitle
+                          title={item.name}
+                          description="Aperçu du classeur généré et téléchargement individuel."
+                          action={isRma && agence ? <span className="section-badge section-badge--mint"><ClipboardCopy size={14} /> RMA · prêt à copier</span> : undefined}
+                        />
+                        {isRma && (identifying || identity) && (
+                          <div className="rma-identity">
+                            <div className="rma-identity__row">
+                              <span className="field__label">Agence</span>
+                              <strong className="rma-identity__value">{agence || '—'}</strong>
+                              {identity?.codeAgence && <Chip tone="violet">{identity.codeAgence}</Chip>}
+                              <motion.button
+                                type="button"
+                                className="btn btn--secondary rma-identity__copy"
+                                disabled={!agence}
+                                onClick={() => copyValue(agence, 'Agence')}
+                                whileHover={agence ? { y: -2 } : undefined}
+                              >
+                                <ClipboardCopy size={14} /> Copier Agence
+                              </motion.button>
+                            </div>
+                            <div className="rma-identity__row">
+                              <span className="field__label">Utilisateur</span>
+                              <strong className="rma-identity__value">{user || '—'}</strong>
+                              {users.length > 1 && (
+                                <div className="info-chips" style={{ margin: 0 }}>
+                                  {users.map((name) => (
+                                    <button
+                                      type="button"
+                                      key={name}
+                                      className="info-chip"
+                                      style={{ cursor: 'pointer' }}
+                                      title="Copier cet utilisateur"
+                                      onClick={() => copyValue(name, 'Utilisateur')}
+                                    >
+                                      <ClipboardCopy size={12} /> {name}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                              <motion.button
+                                type="button"
+                                className="btn btn--secondary rma-identity__copy"
+                                disabled={!user}
+                                onClick={() => copyValue(user, 'Utilisateur')}
+                                whileHover={user ? { y: -2 } : undefined}
+                              >
+                                <ClipboardCopy size={14} /> Copier Utilisateur
+                              </motion.button>
+                            </div>
+                            {(agence || user) && (
+                              <div className="rma-identity__row">
+                                <motion.button
+                                  type="button"
+                                  className="btn btn--primary"
+                                  onClick={() => copyValue([agence, user].filter(Boolean).join(' | '), 'Agence + Utilisateur')}
+                                  whileHover={{ y: -2 }}
+                                >
+                                  <ClipboardCopy size={14} /> Copier Agence + Utilisateur
+                                </motion.button>
+                                <motion.a
+                                  className="btn btn--ghost"
+                                  href="https://api.rma.assurcall.ma/admin/?entity=File&action=list&menuIndex=5&submenuIndex=-1"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  whileHover={{ y: -2 }}
+                                >
+                                  Ouvrir l’admin RMA
+                                </motion.a>
+                              </div>
+                            )}
+                            {identity?.reason && (
+                              <Notice icon={AlertTriangle} tone="gold">{identity.reason}</Notice>
+                            )}
+                          </div>
+                        )}
+                        <DataTable columns={item.columns} rows={item.rows} emptyText="Aucune ligne à afficher" />
+                        <DownloadList files={[item.file].filter(Boolean)} compact />
+                      </Panel>
+                    )
+                  })}
 
                   {isMamda && (
                     <Panel>
