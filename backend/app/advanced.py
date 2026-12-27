@@ -1675,7 +1675,13 @@ async def rma_match_files(
         for upload in files:
             name = upload.filename or "fichier.xlsx"
             data = await upload.read()
-            df = pd.read_excel(io.BytesIO(data), engine="openpyxl")
+            lower_name = name.lower()
+            if lower_name.endswith(".csv"):
+                df = pd.read_csv(io.BytesIO(data), sep=None, engine="python")
+            elif lower_name.endswith(".xls"):
+                df = pd.read_excel(io.BytesIO(data), engine="xlrd")
+            else:
+                df = pd.read_excel(io.BytesIO(data), engine="openpyxl")
             columns = [str(col).strip() for col in df.columns]
             df.columns = columns
             inter_column = next(

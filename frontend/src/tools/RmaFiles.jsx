@@ -112,12 +112,12 @@ export default function RmaFiles() {
           eyebrow="Étape 1 / 2"
           title="Fichiers RMA traités & référence UserSI"
           description="Chaque colonne Intermediaire est résolue vers le Code agence, l’Agence et le(s) Utilisateur SI actif(s) via UserSI_Actifs_FINAL.xlsx."
-          action={<span className="section-badge"><UploadCloud size={14} /> .xlsx · .xls</span>}
+          action={<span className="section-badge"><UploadCloud size={14} /> .xlsx · .xls · .csv</span>}
         />
         <div className="field-block">
           <span className="field__label">Fichiers RMA traités <span className="required">*</span></span>
           <Dropzone
-            accept=".xlsx,.xls"
+            accept=".xlsx,.xls,.csv"
             multiple
             files={files}
             onChange={setFiles}
