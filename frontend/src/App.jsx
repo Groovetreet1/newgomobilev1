@@ -7,7 +7,6 @@ import {
   FileSpreadsheet,
   LogOut,
   Megaphone,
-  UploadCloud,
   UserCog,
 } from 'lucide-react'
 import Background from './components/Background.jsx'
@@ -23,7 +22,6 @@ import Avt from './tools/Avt.jsx'
 import Agency from './tools/Agency.jsx'
 import Campaigns from './tools/Campaigns.jsx'
 import Report from './tools/Report.jsx'
-import RmaFiles from './tools/RmaFiles.jsx'
 import Admin from './tools/Admin.jsx'
 
 const ADMIN_TOOL = {
@@ -81,15 +79,6 @@ const TOOLS = [
     title: 'IN_REPORT / IN_SVI',
     subtitle: 'Génération des fichiers de rapport et de SVI',
     component: Report,
-  },
-  {
-    id: 'rma-files',
-    label: 'RMA · Ajout des fichiers',
-    short: 'RMA Files',
-    icon: UploadCloud,
-    title: 'RMA · Ajout des fichiers',
-    subtitle: 'Identification Agence & Utilisateur via UserSI_Actifs_FINAL',
-    component: RmaFiles,
   },
 ]
 
