@@ -717,7 +717,22 @@ async def agency_process(
                 if not isinstance(quality, dict):
                     quality = {}
 
-                if not nom_agence:
+                police_incomplete = (
+                    int(quality.get("police_total", 0) or 0) > 0
+                    and int(quality.get("police_invalides", 0) or 0) > 0
+                )
+                if police_incomplete:
+                    # RMA: si N° Police est incomplet, on ne modifie RIEN dans le
+                    # fichier (ni dates ni autres colonnes) et on le signale.
+                    df = raw.iloc[0:0].copy()
+                    out_bytes = b""
+                    no_output = True
+                    info = {
+                        "rowsIn": len(raw), "rowsOut": 0,
+                        "agence": nom_agence,
+                        "raisonEchec": "N° police non complet",
+                    }
+                elif not nom_agence:
                     df = raw.iloc[0:0].copy()
                     out_bytes = b""
                     info = {
@@ -808,7 +823,11 @@ async def agency_process(
 
             suffix = "" if len(files) == 1 else f"_{index}"
             out_name = rma_out_names.get(name) or f"{prefix}_{label}{suffix}_{mmyyyy}.xlsx"
-            no_output = bool(file_error) or (
+            police_reason = (
+                "N° police non complet" if kind == "rma" and str((info or {}).get("raisonEchec") or "") == "N° police non complet"
+                else ""
+            )
+            no_output = bool(file_error) or bool(police_reason) or (
                 kind == "rma" and not (rma_meta.get(name) or {}).get("nom")
             )
             if no_output:
@@ -830,7 +849,9 @@ async def agency_process(
                 "Lignes": 0 if no_output else len(df),
                 "Sortie": out_name,
                 "Statut": f"❌ {file_error}" if file_error else (
-                    "⚠️ SANS SORTIE" if no_output else "✅ OK"
+                    f"❌ {police_reason}" if police_reason else (
+                        "⚠️ SANS SORTIE" if no_output else "✅ OK"
+                    )
                 ),
             })
 

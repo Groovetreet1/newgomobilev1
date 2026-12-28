@@ -229,9 +229,9 @@ export default function Agency() {
         setIdentifying(true)
         try {
           const identities = await identifyRmaFiles(
-            data.results.filter((item) => item.file?.url).map((item) => ({
-              name: item.file.name, url: item.file.url,
-            })),
+            data.results
+              .filter((item) => item.file?.url && !item.info?.raisonEchec)
+              .map((item) => ({ name: item.file.name, url: item.file.url })),
           )
           setRmaIdentity(identities)
         } catch (identityErr) {
@@ -645,14 +645,28 @@ export default function Agency() {
                     const agence = identity?.agence || ''
                     const users = identity?.users || []
                     const user = users[0] || ''
+                    const echec = item.info?.raisonEchec || ''
                     return (
                       <Panel key={`${item.name}-${index}`}>
                         <SectionTitle
                           title={item.name}
-                          description="Aperçu du classeur généré et téléchargement individuel."
-                          action={isRma && agence ? <span className="section-badge section-badge--mint"><ClipboardCopy size={14} /> RMA · prêt à copier</span> : undefined}
+                          description={echec ? 'Fichier non traité — aucune modification appliquée.' : 'Aperçu du classeur généré et téléchargement individuel.'}
+                          action={
+                            echec
+                              ? <Chip tone="red"><AlertTriangle size={13} /> {echec}</Chip>
+                              : isRma && agence
+                                ? <span className="section-badge section-badge--mint"><ClipboardCopy size={14} /> RMA · prêt à copier</span>
+                                : undefined
+                          }
                         />
-                        {isRma && (identifying || identity) && (
+                        {echec && (
+                          <Notice icon={AlertTriangle} tone="gold">
+                            <strong>{echec}</strong> — traitement annulé pour ce fichier :
+                            aucun N° Police, aucune date ni autre colonne n’a été modifié.
+                            Corrigez le fichier source puis relancez.
+                          </Notice>
+                        )}
+                        {isRma && !echec && (identifying || identity) && (
                           <div className="rma-identity">
                             <div className="rma-identity__row">
                               <span className="field__label">Agence</span>
