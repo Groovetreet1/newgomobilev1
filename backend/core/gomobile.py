@@ -3165,7 +3165,10 @@ def generer_numeros_police(code_base, n, mois=None, annee=None):
     return [f"{base}{i:05d}" for i in range(1, n+1)]
 
 def est_police_scientifique_ou_vide(val):
-    """Retourne True si N° Police doit être régénéré : vide/NA ou format scientifique (5,86E+14). Sinon False (conserver l'original tel quel)."""
+    """Retourne True si N° Police est incomplet : vide/NA, format scientifique
+    (5,86E+14), ou moins de 15 chiffres (format complet attendu : 15 chiffres,
+    ex. 661570526004119). Sinon False (conserver l'original tel quel).
+    """
     if pd.isna(val) or val is None:
         return True
     s = str(val).strip()
@@ -3177,7 +3180,8 @@ def est_police_scientifique_ou_vide(val):
     # Variante sans + mais avec E et séparateur décimal (ex: 5,86E14)
     if re.search(r'\d[,\.]\d+\s*[Ee]\s*\d+', s):
         return True
-    return False
+    # Un N° Police complet contient exactement 15 chiffres.
+    return len(re.findall(r'\d', s)) < 15
 
 def classifier_motif_rma(detail: str | None) -> str:
     """Ramène un motif de rejet RMA à une catégorie du reporting mensuel."""
@@ -3283,7 +3287,7 @@ def analyser_qualite_valeurs_rma(df, format_date: str = "FR") -> dict:
                     or chaine.upper() in ("NA", "NAN", "NONE")
                     or "E+" in chaine.upper()
                     or bool(re.search(r"\d[,\.]\d+\s*[Ee]\s*\d+", chaine))
-                    or len(re.findall(r"\d", chaine)) < 4
+                    or len(re.findall(r"\d", chaine)) < 15
                 )
                 resultat["police_total"] += 1
                 if invalide:

@@ -663,6 +663,7 @@ export default function Agency() {
                           <Notice icon={AlertTriangle} tone="gold">
                             <strong>{echec}</strong> — traitement annulé pour ce fichier :
                             aucun N° Police, aucune date ni autre colonne n’a été modifié.
+                            Chaque N° Police doit comporter 15 chiffres complets (ex. 661570526004119).
                             Corrigez le fichier source puis relancez.
                           </Notice>
                         )}
