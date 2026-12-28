@@ -1702,6 +1702,142 @@ async def rma_identify(
 
 
 # --------------------------------------------------------------------------- #
+# WafaSalaf Black liste — suppression des numéros blacklistés
+# --------------------------------------------------------------------------- #
+
+_WAFASALAF_REFERENCE = STORAGE / "Blackliste au 24-12-2026.xlsx"
+_WAFASALAF_REFERENCE_URL = (
+    "https://raw.githubusercontent.com/Groovetreet1/newgomobilev1/main/"
+    "backend/storage/Blackliste%20au%2024-12-2026.xlsx"
+)
+
+
+def _normalize_ma_phone(value: Any) -> str:
+    """Normalise un numéro marocain vers 9 chiffres sans 0 ni +212 (ex. 606457895)."""
+    raw = str(value or "").strip()
+    if not raw or raw.lower() in ("nan", "none", "null", "na"):
+        return ""
+    digits = re.sub(r"\D", "", raw)
+    if digits.startswith("00212"):
+        digits = digits[5:]
+    elif digits.startswith("212"):
+        digits = digits[3:]
+    if digits.startswith("0"):
+        digits = digits[1:]
+    return digits if len(digits) == 9 else ""
+
+
+def _ensure_wafasalaf_reference() -> None:
+    if _WAFASALAF_REFERENCE.exists() and _WAFASALAF_REFERENCE.stat().st_size > 0:
+        return
+    try:
+        import requests
+
+        resp = requests.get(_WAFASALAF_REFERENCE_URL, timeout=30)
+        resp.raise_for_status()
+        _WAFASALAF_REFERENCE.write_bytes(resp.content)
+    except Exception:
+        pass
+
+
+def _load_wafasalaf_blacklist(data: bytes | None = None) -> tuple[set[str], int]:
+    """Charge la blackliste WafaSalaf → (ensemble des 9 chiffres, nb lignes)."""
+    if data is None:
+        _ensure_wafasalaf_reference()
+        if not _WAFASALAF_REFERENCE.exists():
+            raise ValueError(
+                "Fichier « Blackliste au 24-12-2026.xlsx » introuvable sur le serveur."
+            )
+        data = _WAFASALAF_REFERENCE.read_bytes()
+    df = pd.read_excel(io.BytesIO(data), engine="openpyxl")
+    if df.empty:
+        return set(), 0
+    col = next((str(c).strip() for c in df.columns if _norm_rma(c) in ("TEL", "TELEPHONE", "TEL_GSM", "PHONE")), str(df.columns[0]).strip())
+    values = {
+        normalized for value in df[col].tolist()
+        if (normalized := _normalize_ma_phone(value))
+    }
+    return values, len(df)
+
+
+def _find_phone_column(df: pd.DataFrame) -> str | None:
+    for col in df.columns:
+        name = _norm_rma(col)
+        if name in ("TEL", "TELEPHONE", "TEL_GSM", "PHONE", "GSM", "MOBILE", "NUMERO", "NUMERO DE TELEPHONE", "CONTACT"):
+            return col
+    for col in df.columns:
+        sample = df[col].dropna().astype(str).head(20).tolist()
+        if sample and sum(bool(_normalize_ma_phone(v)) for v in sample) >= max(1, len(sample) // 2):
+            return col
+    return None
+
+
+@router.post("/wafasalaf/clean")
+async def wafasalaf_clean(
+    files: list[UploadFile] = File(...),
+    reference: UploadFile | None = File(None),
+) -> dict:
+    """Supprime de chaque fichier les lignes dont le numéro est dans la blackliste."""
+    try:
+        ref_bytes = await reference.read() if reference is not None else None
+        blacklist, ref_rows = _load_wafasalaf_blacklist(ref_bytes or None)
+        out: list[dict] = []
+        for upload in files:
+            name = upload.filename or "liste.xlsx"
+            data = await upload.read()
+            lower = name.lower()
+            if lower.endswith(".csv"):
+                df = pd.read_csv(io.BytesIO(data), sep=None, engine="python", dtype=str)
+            elif lower.endswith(".xls"):
+                df = pd.read_excel(io.BytesIO(data), engine="xlrd", dtype=str)
+            else:
+                df = pd.read_excel(io.BytesIO(data), engine="openpyxl", dtype=str)
+            columns = [str(col).strip() for col in df.columns]
+            df.columns = columns
+            phone_col = _find_phone_column(df)
+            if phone_col is None:
+                raise ValueError(f"Colonne téléphone introuvable dans « {name} ».")
+            normalized = df[phone_col].apply(_normalize_ma_phone)
+            mask = normalized.isin(blacklist)
+            removed_rows = df[mask].copy()
+            kept = df[~mask].copy()
+            out_name = f"WAFASALAF_CLEAN_{Path(name).stem}.xlsx"
+            kept_bytes = core["to_excel_bytes_mamda"](kept) if "to_excel_bytes_mamda" in core else None
+            if kept_bytes is None:
+                buffer = io.BytesIO()
+                with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+                    kept.to_excel(writer, index=False)
+                kept_bytes = buffer.getvalue()
+            else:
+                kept_bytes = as_bytes(kept_bytes)
+            saved = _save(out_name, kept_bytes, "xlsx")
+            removed_file = None
+            if not removed_rows.empty:
+                buffer = io.BytesIO()
+                with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+                    removed_rows.to_excel(writer, index=False)
+                removed_file = _save(f"WAFASALAF_REMOVED_{Path(name).stem}.xlsx", buffer.getvalue(), "xlsx")
+            out.append({
+                "name": name,
+                "phoneColumn": phone_col,
+                "rowsIn": len(df),
+                "rowsRemoved": int(mask.sum()),
+                "rowsOut": len(kept),
+                "cleanFile": saved,
+                "removedFile": removed_file,
+                "removedNumbers": removed_rows[phone_col].astype(str).head(20).tolist(),
+            })
+        return {
+            "ok": True,
+            "blacklistRows": ref_rows,
+            "blacklistCount": len(blacklist),
+            "files": out,
+        }
+    except Exception as exc:
+        raise _fail(exc) from exc
+
+
+# --------------------------------------------------------------------------- #
 # RMA — matching Intermediaire → Agence / Utilisateur via UserSI_Actifs_FINAL
 # --------------------------------------------------------------------------- #
 

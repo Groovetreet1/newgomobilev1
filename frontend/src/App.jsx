@@ -7,6 +7,7 @@ import {
   FileSpreadsheet,
   LogOut,
   Megaphone,
+  ShieldCheck,
   UserCog,
 } from 'lucide-react'
 import Background from './components/Background.jsx'
@@ -22,6 +23,7 @@ import Avt from './tools/Avt.jsx'
 import Agency from './tools/Agency.jsx'
 import Campaigns from './tools/Campaigns.jsx'
 import Report from './tools/Report.jsx'
+import WafaSalaf from './tools/WafaSalaf.jsx'
 import Admin from './tools/Admin.jsx'
 
 const ADMIN_TOOL = {
@@ -79,6 +81,15 @@ const TOOLS = [
     title: 'IN_REPORT / IN_SVI',
     subtitle: 'Génération des fichiers de rapport et de SVI',
     component: Report,
+  },
+  {
+    id: 'wafasalaf',
+    label: 'WafaSalaf Black liste',
+    short: 'WafaSalaf',
+    icon: ShieldCheck,
+    title: 'WafaSalaf Black liste',
+    subtitle: 'Suppression des numéros de la blackliste du 24/12/2026',
+    component: WafaSalaf,
   },
 ]
 
