@@ -1710,6 +1710,7 @@ _WAFASALAF_REFERENCE_URL = (
     "https://raw.githubusercontent.com/Groovetreet1/newgomobilev1/main/"
     "backend/storage/Blackliste%20au%2024-12-2026.xlsx"
 )
+_WAFASALAF_ADDITIONS = STORAGE / "wafasalaf_blacklist_additions.json"
 
 
 def _normalize_ma_phone(value: Any) -> str:
@@ -1740,8 +1741,32 @@ def _ensure_wafasalaf_reference() -> None:
         pass
 
 
-def _load_wafasalaf_blacklist(data: bytes | None = None) -> tuple[set[str], int]:
-    """Charge la blackliste WafaSalaf → (ensemble des 9 chiffres, nb lignes)."""
+def _load_wafasalaf_additions() -> list[dict]:
+    """Numéros ajoutés manuellement / par liste (persistés sur le disque Render)."""
+    if not _WAFASALAF_ADDITIONS.exists():
+        return []
+    try:
+        data = json.loads(_WAFASALAF_ADDITIONS.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
+def _save_wafasalaf_additions(items: list[dict]) -> None:
+    _WAFASALAF_ADDITIONS.write_text(
+        json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+
+def _wafasalaf_additions_set() -> set[str]:
+    return {
+        normalized for item in _load_wafasalaf_additions()
+        if (normalized := _normalize_ma_phone(item.get("phone")))
+    }
+
+
+def _load_wafasalaf_blacklist(data: bytes | None = None, include_additions: bool = True) -> tuple[set[str], int]:
+    """Charge la blackliste WafaSalaf + ajouts → (ensemble des 9 chiffres, nb lignes)."""
     if data is None:
         _ensure_wafasalaf_reference()
         if not _WAFASALAF_REFERENCE.exists():
@@ -1751,13 +1776,17 @@ def _load_wafasalaf_blacklist(data: bytes | None = None) -> tuple[set[str], int]
         data = _WAFASALAF_REFERENCE.read_bytes()
     df = pd.read_excel(io.BytesIO(data), engine="openpyxl")
     if df.empty:
-        return set(), 0
-    col = next((str(c).strip() for c in df.columns if _norm_rma(c) in ("TEL", "TELEPHONE", "TEL_GSM", "PHONE")), str(df.columns[0]).strip())
-    values = {
-        normalized for value in df[col].tolist()
-        if (normalized := _normalize_ma_phone(value))
-    }
-    return values, len(df)
+        values: set[str] = set()
+    else:
+        col = next((str(c).strip() for c in df.columns if _norm_rma(c) in ("TEL", "TELEPHONE", "TEL_GSM", "PHONE")), str(df.columns[0]).strip())
+        values = {
+            normalized for value in df[col].tolist()
+            if (normalized := _normalize_ma_phone(value))
+        }
+    rows = len(df)
+    if include_additions:
+        values |= _wafasalaf_additions_set()
+    return values, rows
 
 
 def _find_phone_column(df: pd.DataFrame) -> str | None:
@@ -1770,6 +1799,92 @@ def _find_phone_column(df: pd.DataFrame) -> str | None:
         if sample and sum(bool(_normalize_ma_phone(v)) for v in sample) >= max(1, len(sample) // 2):
             return col
     return None
+
+
+class WafaSalafAddBody(BaseModel):
+    phones: list[str] = []
+
+
+def _parse_phone_input(raw: Any) -> list[str]:
+    """Accepte un numéro unique, une liste séparée par virgules/points-virgules/sauts de ligne, ou un texte libre."""
+    text = str(raw or "")
+    parts = re.split(r"[\r\n,;|]+", text)
+    return [p.strip() for p in parts if p.strip()]
+
+
+@router.get("/wafasalaf/additions")
+def wafasalaf_get_additions() -> dict:
+    items = _load_wafasalaf_additions()
+    return {
+        "ok": True,
+        "additions": items,
+        "count": len(items),
+        "baseRows": _load_wafasalaf_blacklist(include_additions=False)[1],
+        "baseCount": len(_load_wafasalaf_blacklist(include_additions=False)[0]),
+    }
+
+
+@router.post("/wafasalaf/additions")
+async def wafasalaf_add_additions(payload: WafaSalafAddBody) -> dict:
+    """Ajoute un ou plusieurs numéros (ou une liste téléversée) à la blackliste."""
+    try:
+        items = _load_wafasalaf_additions()
+        seen = {_normalize_ma_phone(i.get("phone")) for i in items}
+        added: list[str] = []
+        invalid: list[str] = []
+        for raw in payload.phones or []:
+            for part in _parse_phone_input(raw):
+                normalized = _normalize_ma_phone(part)
+                if not normalized:
+                    invalid.append(part)
+                    continue
+                if normalized in seen:
+                    continue
+                seen.add(normalized)
+                items.append({"phone": f"+212{normalized}", "addedAt": datetime.now().isoformat(timespec="seconds")})
+                added.append(normalized)
+        _save_wafasalaf_additions(items)
+        return {
+            "ok": True,
+            "added": len(added),
+            "addedNumbers": added,
+            "invalid": invalid,
+            "count": len(items),
+            "totalBlacklist": len(_load_wafasalaf_blacklist()[0]),
+        }
+    except Exception as exc:
+        raise _fail(exc) from exc
+
+
+@router.delete("/wafasalaf/additions/{phone:path}")
+def wafasalaf_delete_addition(phone: str) -> dict:
+    norm = _normalize_ma_phone(phone)
+    items = [i for i in _load_wafasalaf_additions() if _normalize_ma_phone(i.get("phone")) != norm]
+    _save_wafasalaf_additions(items)
+    return {"ok": True, "count": len(items)}
+
+
+@router.post("/wafasalaf/additions/upload")
+async def wafasalaf_upload_additions(files: list[UploadFile] = File(...)) -> dict:
+    """Ajoute tous les numéros d'un ou plusieurs fichiers à la blackliste."""
+    try:
+        raw_values: list[str] = []
+        for upload in files:
+            data = await upload.read()
+            name = (upload.filename or "").lower()
+            if name.endswith(".csv"):
+                df = pd.read_csv(io.BytesIO(data), sep=None, engine="python", dtype=str)
+            elif name.endswith(".xls"):
+                df = pd.read_excel(io.BytesIO(data), engine="xlrd", dtype=str)
+            else:
+                df = pd.read_excel(io.BytesIO(data), engine="openpyxl", dtype=str)
+            if df.empty:
+                continue
+            col = _find_phone_column(df) or str(df.columns[0]).strip()
+            raw_values.extend(str(v) for v in df[col].dropna().tolist())
+        return await wafasalaf_add_additions(WafaSalafAddBody(phones=raw_values))
+    except Exception as exc:
+        raise _fail(exc) from exc
 
 
 @router.post("/wafasalaf/clean")
@@ -1827,6 +1942,7 @@ async def wafasalaf_clean(
             "ok": True,
             "blacklistRows": ref_rows,
             "blacklistCount": len(blacklist),
+            "addedCount": len(_load_wafasalaf_additions()),
             "files": out,
         }
     except Exception as exc:

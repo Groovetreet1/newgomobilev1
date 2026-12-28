@@ -1,18 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   CheckCheck,
-  Download,
+  ChevronDown,
   FileSpreadsheet,
   ListChecks,
   Play,
+  Plus,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Trash2,
   UploadCloud,
 } from 'lucide-react'
-import { postForm } from '../api.js'
+import { del, get, postForm, postJson } from '../api.js'
 import { containerVariants, listVariants } from '../motion.js'
 import { useToast } from '../components/Toast.jsx'
 import Dropzone from '../components/Dropzone.jsx'
@@ -34,7 +35,65 @@ export default function WafaSalaf() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
+  const [newPhones, setNewPhones] = useState('')
+  const [addFiles, setAddFiles] = useState([])
+  const [adding, setAdding] = useState(false)
+  const [additions, setAdditions] = useState([])
+  const [baseInfo, setBaseInfo] = useState(null)
+  const [addOpen, setAddOpen] = useState(false)
   const toast = useToast()
+
+  async function refreshAdditions() {
+    try {
+      const data = await get('/api/wafasalaf/additions')
+      setAdditions(data.additions || [])
+      setBaseInfo(data)
+    } catch {
+      // l'interface reste utilisable même si le relevé échoue
+    }
+  }
+
+  useEffect(() => { refreshAdditions() }, [])
+
+  async function addToBlacklist() {
+    const parts = newPhones.split(/[\r\n,;|]+/).map((p) => p.trim()).filter(Boolean)
+    if (!parts.length && !addFiles.length) {
+      toast.error('Saisissez un numéro ou déposez une liste de numéros à ajouter.')
+      return
+    }
+    setAdding(true)
+    try {
+      let data
+      if (addFiles.length) {
+        const form = new FormData()
+        addFiles.forEach((file) => form.append('files', file))
+        data = await postForm('/api/wafasalaf/additions/upload', form)
+      } else {
+        data = await postJson('/api/wafasalaf/additions', { phones: parts })
+      }
+      if (data.invalid?.length) {
+        toast.error(`${data.invalid.length} valeur(s) invalide(s) ignorée(s).`)
+      }
+      toast.success(`${data.added} numéro(s) ajouté(s) · blackliste totale : ${data.totalBlacklist}.`)
+      setNewPhones('')
+      setAddFiles([])
+      await refreshAdditions()
+    } catch (err) {
+      toast.error(err.message)
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  async function removeAddition(phone) {
+    try {
+      await del(`/api/wafasalaf/additions/${encodeURIComponent(phone)}`)
+      toast.info(`${phone} retiré des ajouts.`)
+      await refreshAdditions()
+    } catch (err) {
+      toast.error(err.message)
+    }
+  }
 
   async function run() {
     if (!files.length) {
@@ -74,6 +133,82 @@ export default function WafaSalaf() {
 
   return (
     <motion.div className="tool" variants={containerVariants} initial="hidden" animate="show">
+      <Panel className="panel--compact">
+        <button
+          type="button"
+          className="result-heading"
+          onClick={() => setAddOpen((value) => !value)}
+          aria-expanded={addOpen}
+        >
+          <span className="result-heading__icon"><Plus size={18} /></span>
+          <span className="result-heading__text">
+            <strong>Ajouter des numéros à la blackliste</strong>
+            <small>
+              {additions.length} ajout(s) · référence : {baseInfo?.baseCount ?? '…'} numéros · total : {(baseInfo?.baseCount ?? 0) + additions.length}
+            </small>
+          </span>
+          <motion.span animate={{ rotate: addOpen ? 180 : 0 }}><ChevronDown size={18} /></motion.span>
+        </button>
+
+        <AnimatePresence initial={false}>
+          {addOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              style={{ overflow: 'hidden' }}
+            >
+              <div className="field-block" style={{ marginTop: 14 }}>
+                <span className="field__label">Numéro(s) à ajouter</span>
+                <textarea
+                  className="field__control"
+                  rows="3"
+                  placeholder="Ex. 0612345678 ou +212612345678 — un par ligne, séparés par virgules ou points-virgules"
+                  value={newPhones}
+                  onChange={(event) => setNewPhones(event.target.value)}
+                />
+              </div>
+              <div className="field-block">
+                <span className="field__label">Ou téléverser une liste complète (.xlsx · .xls · .csv)</span>
+                <Dropzone
+                  accept=".xlsx,.xls,.csv"
+                  multiple
+                  files={addFiles}
+                  onChange={setAddFiles}
+                  label="Liste de numéros à ajouter"
+                  hint="tous les numéros valides seront ajoutés à la blackliste"
+                />
+              </div>
+              <div className="panel__actions">
+                <RunButton loading={adding} onClick={addToBlacklist} icon={Plus} loadingLabel="Ajout en cours…">
+                  Ajouter à la blackliste
+                </RunButton>
+              </div>
+              {additions.length > 0 && (
+                <div className="field-block">
+                  <span className="field__label">Numéros ajoutés ({additions.length})</span>
+                  <div className="info-chips" style={{ margin: 0 }}>
+                    {additions.map((item) => (
+                      <span className="info-chip" key={item.phone}>
+                        <strong>{item.phone}</strong>
+                        <button
+                          type="button"
+                          className="catalogue-item__remove"
+                          title="Retirer cet ajout"
+                          onClick={() => removeAddition(item.phone)}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </Panel>
+
       <Panel>
         <SectionTitle
           eyebrow="Étape 1 / 2"
