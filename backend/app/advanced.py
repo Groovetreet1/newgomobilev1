@@ -1802,14 +1802,10 @@ async def wafasalaf_clean(
             removed_rows = df[mask].copy()
             kept = df[~mask].copy()
             out_name = f"WAFASALAF_CLEAN_{Path(name).stem}.xlsx"
-            kept_bytes = core["to_excel_bytes_mamda"](kept) if "to_excel_bytes_mamda" in core else None
-            if kept_bytes is None:
-                buffer = io.BytesIO()
-                with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
-                    kept.to_excel(writer, index=False)
-                kept_bytes = buffer.getvalue()
-            else:
-                kept_bytes = as_bytes(kept_bytes)
+            buffer = io.BytesIO()
+            with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
+                kept.to_excel(writer, index=False)
+            kept_bytes = buffer.getvalue()
             saved = _save(out_name, kept_bytes, "xlsx")
             removed_file = None
             if not removed_rows.empty:
