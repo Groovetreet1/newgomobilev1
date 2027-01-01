@@ -2820,9 +2820,9 @@ def traiter_fichier_mamda_api(df_trait, mapping, format_date='FR'):
         raw_dates = df_trait[col_date_src]
         # Chemin vectorisé pour dates ISO (YYYY-MM-DD) : évite 30 000 appels
         # individuels à pd.to_datetime / convertir_date_agence.
-        iso_mask = raw_dates.astype(str).str.match(r'^\d{4}-\d{2}-\d{2}')
+        iso_mask = raw_dates.astype(str).str.match(r'^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?')
         if bool(iso_mask.all()):
-            out["date"] = pd.to_datetime(raw_dates, format="%Y-%m-%d", errors="coerce")
+            out["date"] = pd.to_datetime(raw_dates, errors="coerce")
         else:
             def _conv_date(x):
                 if pd.isna(x) or str(x).strip() in ("", "nan", "None", "NaT"):
