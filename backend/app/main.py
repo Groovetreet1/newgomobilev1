@@ -287,7 +287,7 @@ async def agency_mamda_prepare(
         ref_path = folder / "reference.xlsx"
         if reference is not None:
             ref_path.write_bytes(await reference.read())
-        raw = core["lire_fichier_agence"](as_file(file))
+        raw = core["lire_fichier_agence"](src_path)
         return {
             "ok": True,
             "job": job,
