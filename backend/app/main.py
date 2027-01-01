@@ -287,7 +287,12 @@ async def agency_mamda_prepare(
         ref_path = folder / "reference.xlsx"
         if reference is not None:
             ref_path.write_bytes(await reference.read())
-        raw = core["lire_fichier_agence"](src_path)
+        class _NamedBytes(io.BytesIO):
+            def __init__(self, data: bytes, name: str) -> None:
+                super().__init__(data)
+                self.name = name
+
+        raw = core["lire_fichier_agence"](_NamedBytes(src_bytes, src_path.name))
         return {
             "ok": True,
             "job": job,
