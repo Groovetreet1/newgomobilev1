@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import math
 import os
 import re
@@ -263,6 +264,125 @@ def tools() -> dict:
 # --------------------------------------------------------------------------- #
 # 1. EQDOM Marketing
 # --------------------------------------------------------------------------- #
+
+@app.post("/api/agency/mamda-prepare")
+async def agency_mamda_prepare(
+    file: UploadFile = File(...),
+    reference: UploadFile | None = File(None),
+    chunkSize: int = Form(4000),
+) -> dict:
+    """Prépare un traitement MAMDA API par lots sur Render Starter.
+
+    Le fichier source et le mapping sont mis en cache sur le disque persistant
+    (jamais en RAM entre deux requêtes) ; le client appelle ensuite
+    /api/agency/mamda-chunk pour chaque lot, puis /api/agency/mamda-merge.
+    """
+    try:
+        job = uuid.uuid4().hex[:10]
+        folder = STORAGE_DIR / f"mamda_{job}"
+        folder.mkdir(parents=True, exist_ok=True)
+        src_bytes = await file.read()
+        src_path = folder / (file.filename or "source.xlsx")
+        src_path.write_bytes(src_bytes)
+        ref_path = folder / "reference.xlsx"
+        if reference is not None:
+            ref_path.write_bytes(await reference.read())
+        raw = core["lire_fichier_agence"](as_file(file))
+        return {
+            "ok": True,
+            "job": job,
+            "name": file.filename or "source.xlsx",
+            "rows": len(raw),
+            "chunkSize": max(500, min(int(chunkSize), 10000)),
+            "chunks": math.ceil(len(raw) / max(500, min(int(chunkSize), 10000))),
+        }
+    except Exception as exc:
+        return fail(exc)
+
+
+@app.post("/api/agency/mamda-chunk")
+async def agency_mamda_chunk(
+    job: str = Form(...),
+    chunkIndex: int = Form(0),
+) -> dict:
+    """Traite un lot d'un job préparé par /api/agency/mamda-prepare."""
+    try:
+        folder = STORAGE_DIR / f"mamda_{re.sub(r'[^a-zA-Z0-9_]', '', job)}"
+        sources = [p for p in folder.glob("*") if p.name != "reference.xlsx"]
+        if not sources:
+            raise ValueError("Job MAMDA introuvable ou expiré.")
+        src_path = sources[0]
+        ref_path = folder / "reference.xlsx"
+        ref_df = core["lire_fichier_agence"](as_file(ref_path)) if ref_path.exists() else None
+        if ref_df is None:
+            agencies = core["load_mapping_agences_from_file"]()
+            core["_sync_mapping_globals"](agencies)
+            ref_df = pd.DataFrame([
+                {"agence": name, "code_agence": code}
+                for code, name in agencies.items()
+            ])
+        mapping = _enhance_mamda_mapping(core["construire_mapping_mamda"](ref_df))
+        raw = core["lire_fichier_agence"](as_file(src_path))
+        chunk_size = 4000
+        start = max(0, int(chunkIndex)) * chunk_size
+        end = start + chunk_size
+        chunk = raw.iloc[start:end].copy()
+        col = core["trouver_colonne_mamda_api"](chunk, "date")
+        detected = core["detecter_format_date_agence"](chunk, col) if col is not None else "FR"
+        df, info = core["traiter_fichier_mamda_api"](chunk, mapping, detected)
+        out_bytes = as_bytes(core["to_excel_bytes_mamda_api"](df))
+        return {
+            "ok": True,
+            "job": job,
+            "chunkIndex": int(chunkIndex),
+            "rowsIn": len(raw),
+            "start": start,
+            "end": min(end, len(raw)),
+            "rowsOut": len(df),
+            "info": jsonable(info) if isinstance(info, dict) else {},
+            "file": save_file(f"MAMDA_API_PART_{int(chunkIndex)+1}.xlsx", out_bytes, "xlsx"),
+        }
+    except Exception as exc:
+        return fail(exc)
+
+
+@app.post("/api/agency/mamda-merge")
+async def agency_mamda_merge(chunks: list[UploadFile] = File(...)) -> dict:
+    """Assemble les lots MAMDA API en un seul classeur final (write_only)."""
+    try:
+        if not chunks:
+            raise ValueError("Aucun lot à assembler.")
+        frames = []
+        total_na = 0
+        agences_manquantes: dict = {}
+        for chunk in chunks:
+            chunk_df = core["lire_fichier_agence"](as_file(chunk))
+            frames.append(chunk_df)
+            total_na += int((chunk_df["code_agence"].astype(str).str.upper() == "NA").sum()) if "code_agence" in chunk_df.columns else 0
+        df = pd.concat(frames, ignore_index=True) if len(frames) > 1 else frames[0]
+        out_bytes = as_bytes(core["to_excel_bytes_mamda_api"](df))
+        base = Path(chunks[0].filename or "MAMDA_API").stem
+        clean_base = re.sub(r"_PART_\d+$", "", base)
+        out_name = f"{clean_base}_TRAITE.xlsx"
+        return {
+            "ok": True,
+            "results": [{
+                "name": out_name,
+                "columns": [str(c) for c in df.columns],
+                "rows": df.head(10).values.tolist(),
+                "info": {
+                    "rowsOut": len(df),
+                    "chunks": len(chunks),
+                    "nb_na": total_na,
+                    "agences_manquantes": agences_manquantes,
+                },
+                "file": save_file(out_name, out_bytes, "xlsx"),
+            }],
+            "archives": [],
+        }
+    except Exception as exc:
+        return fail(exc)
+
 
 def _enhance_mamda_mapping(mapping: dict) -> dict:
     """Add product-aware keys (MAMDA/MCMA) and suffix/prefix variants.

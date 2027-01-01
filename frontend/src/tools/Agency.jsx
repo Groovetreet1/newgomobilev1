@@ -197,6 +197,34 @@ export default function Agency() {
     return () => URL.revokeObjectURL(url)
   }, [generated])
 
+  async function runMamdaChunked() {
+    for (const file of files) {
+      const prepared = await postForm('/api/agency/mamda-prepare', (() => {
+        const form = new FormData()
+        form.append('file', file)
+        if (referenceFile[0]) form.append('reference', referenceFile[0])
+        return form
+      })())
+      const parts = []
+      for (let index = 0; index < prepared.chunks; index += 1) {
+        const form = new FormData()
+        form.append('job', prepared.job)
+        form.append('chunkIndex', String(index))
+        const part = await postForm('/api/agency/mamda-chunk', form)
+        parts.push(new File(
+          [await (await fetch(part.file.url)).blob()],
+          part.file.name,
+          { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+        ))
+      }
+      const mergeForm = new FormData()
+      parts.forEach((part) => mergeForm.append('chunks', part))
+      const finalData = await postForm('/api/agency/mamda-merge', mergeForm)
+      return finalData
+    }
+    return { ok: true, results: [], archives: [] }
+  }
+
   async function run() {
     if (!files.length) {
       toast.error('Ajoutez au moins un fichier Excel à traiter.')
@@ -208,6 +236,12 @@ export default function Agency() {
     setNaOpen({})
     setRmaIdentity([])
     try {
+      if (kind === 'mamdaApi') {
+        const data = await runMamdaChunked()
+        setResult(data)
+        toast.success(`${data.results?.length || 0} fichier(s) agence traité(s).`)
+        return
+      }
       const form = new FormData()
       files.forEach((file) => form.append('files', file))
       if (referenceFile[0]) form.append('reference', referenceFile[0])
