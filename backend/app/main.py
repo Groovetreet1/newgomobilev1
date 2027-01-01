@@ -1,4 +1,4 @@
-"""GoMobile Studio â€” FastAPI bridge around the untouched gomobile.py logic."""
+"""GoMobile Studio Ã¢â‚¬â€ FastAPI bridge around the untouched gomobile.py logic."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ DOWNLOAD_SUFFIXES = {".zip", ".xlsx", ".xls", ".csv", ".txt", ".json"}
 
 @app.get("/files/{rel_path:path}", include_in_schema=False)
 def download_file(rel_path: str):
-    """Serve generated artifacts only â€” never the auth storage files.
+    """Serve generated artifacts only Ã¢â‚¬â€ never the auth storage files.
 
     Every generated file lives under /files/<job>/<name>. Auth state
     (users.json, auth_secret.key, invites.json) sits at the root of the
@@ -93,7 +93,7 @@ async def auth_guard(request, call_next):
         if not user:
             return JSONResponse(status_code=401, content={"detail": "Authentification requise."})
         record_activity(
-            request, user.get("email", ""), "activitÃ© API", throttle_seconds=300
+            request, user.get("email", ""), "activitÃƒÂ© API", throttle_seconds=300
         )
     return await call_next(request)
 
@@ -181,7 +181,7 @@ def stats_rows(df: pd.DataFrame | None) -> list[dict]:
                 alias["lignesValides"] = value
             elif "sans" in k and "t" in k:
                 alias["sansTelephone"] = value
-            elif "prefixe" in k or "prÃ©fixe" in k:
+            elif "prefixe" in k or "prÃƒÂ©fixe" in k:
                 alias["mauvaisPrefixe"] = value
             elif "doublon" in k:
                 alias["doublons"] = value
@@ -222,12 +222,12 @@ def fail(exc: Exception) -> HTTPException:
 def api_error(exc: GomobileAPIError, status: int = 401) -> HTTPException:
     """Return a readable error for network/DNS failures instead of a raw traceback."""
     text = str(exc)
-    if "Erreur rÃ©seau" in text or "DÃ©lai dÃ©passÃ©" in text:
+    if "Erreur rÃƒÂ©seau" in text or "DÃƒÂ©lai dÃƒÂ©passÃƒÂ©" in text:
         return HTTPException(
             status_code=502,
             detail=(
-                "Impossible de joindre l'API GoMobile (problÃ¨me rÃ©seau ou DNS) : "
-                "vÃ©rifiez la connexion du serveur et l'URL de base, puis rÃ©essayez."
+                "Impossible de joindre l'API GoMobile (problÃƒÂ¨me rÃƒÂ©seau ou DNS) : "
+                "vÃƒÂ©rifiez la connexion du serveur et l'URL de base, puis rÃƒÂ©essayez."
             ),
         )
     return HTTPException(status_code=status, detail=text)
@@ -252,8 +252,8 @@ def tools() -> dict:
     return {
         "ok": True,
         "tools": [
-            {"id": "eqdom", "name": "EQDOM Â· Marketing"},
-            {"id": "avt", "name": "AVT â†’ APT"},
+            {"id": "eqdom", "name": "EQDOM Ã‚Â· Marketing"},
+            {"id": "avt", "name": "AVT Ã¢â€ â€™ APT"},
             {"id": "agency", "name": "Traitement Agence"},
             {"id": "campaigns", "name": "Campagnes GoMobile"},
             {"id": "report", "name": "IN_REPORT / IN_SVI"},
@@ -271,10 +271,10 @@ async def agency_mamda_prepare(
     reference: UploadFile | None = File(None),
     chunkSize: int = Form(4000),
 ) -> dict:
-    """PrÃ©pare un traitement MAMDA API par lots sur Render Starter.
+    """PrÃƒÂ©pare un traitement MAMDA API par lots sur Render Starter.
 
     Le fichier source et le mapping sont mis en cache sur le disque persistant
-    (jamais en RAM entre deux requÃªtes) ; le client appelle ensuite
+    (jamais en RAM entre deux requÃƒÂªtes) ; le client appelle ensuite
     /api/agency/mamda-chunk pour chaque lot, puis /api/agency/mamda-merge.
     """
     try:
@@ -310,15 +310,22 @@ async def agency_mamda_chunk(
     job: str = Form(...),
     chunkIndex: int = Form(0),
 ) -> dict:
-    """Traite un lot d'un job prÃ©parÃ© par /api/agency/mamda-prepare."""
+    """Traite un lot d'un job prÃƒÂ©parÃƒÂ© par /api/agency/mamda-prepare."""
     try:
         folder = STORAGE_DIR / f"mamda_{re.sub(r'[^a-zA-Z0-9_]', '', job)}"
         sources = [p for p in folder.glob("*") if p.name != "reference.xlsx"]
         if not sources:
-            raise ValueError("Job MAMDA introuvable ou expirÃ©.")
+            raise ValueError("Job MAMDA introuvable ou expirÃƒÂ©.")
         src_path = sources[0]
         ref_path = folder / "reference.xlsx"
-        ref_df = core["lire_fichier_agence"](as_file(ref_path)) if ref_path.exists() else None
+        ref_df = None
+        if ref_path.exists():
+            class _RefBytes(io.BytesIO):
+                def __init__(self, data: bytes, name: str) -> None:
+                    super().__init__(data)
+                    self.name = name
+
+            ref_df = core["lire_fichier_agence"](_RefBytes(ref_path.read_bytes(), ref_path.name))
         if ref_df is None:
             agencies = core["load_mapping_agences_from_file"]()
             core["_sync_mapping_globals"](agencies)
@@ -356,7 +363,7 @@ async def agency_mamda_merge(chunks: list[UploadFile] = File(...)) -> dict:
     """Assemble les lots MAMDA API en un seul classeur final (write_only)."""
     try:
         if not chunks:
-            raise ValueError("Aucun lot Ã  assembler.")
+            raise ValueError("Aucun lot ÃƒÂ  assembler.")
         frames = []
         total_na = 0
         agences_manquantes: dict = {}
@@ -465,7 +472,7 @@ async def eqdom_process(file: UploadFile = File(...), mode: str = Form("appel"))
         sms_removed: dict[str, int] = {}
         if mode_clean == "sms":
             processed, sms_removed = _eqdom_sms_filter(processed)
-            column = "SMS 05 supprimÃ©s"
+            column = "SMS 05 supprimÃƒÂ©s"
             stats_df[column] = stats_df["Feuille"].astype(str).map(sms_removed).fillna(0).astype(int)
             for name, frame in processed.items():
                 mask = stats_df["Feuille"].astype(str) == str(name)
@@ -514,7 +521,7 @@ async def eqdom_process(file: UploadFile = File(...), mode: str = Form("appel"))
 
 
 # --------------------------------------------------------------------------- #
-# 2. AVT â†’ APT cleaning
+# 2. AVT Ã¢â€ â€™ APT cleaning
 # --------------------------------------------------------------------------- #
 
 @app.post("/api/boa/clean")
@@ -693,7 +700,7 @@ async def agency_process(
 
             elif kind == "mamda":
                 if mapping is None:
-                    raise ValueError("Un fichier de rÃ©fÃ©rence agence est requis pour MAMDA.")
+                    raise ValueError("Un fichier de rÃƒÂ©fÃƒÂ©rence agence est requis pour MAMDA.")
                 raw = core["lire_fichier_agence"](source)
                 try:
                     try:
@@ -712,7 +719,7 @@ async def agency_process(
 
             elif kind == "mamdaApi":
                 if mapping is None:
-                    raise ValueError("Un fichier de rÃ©fÃ©rence agence est requis pour MAMDA API.")
+                    raise ValueError("Un fichier de rÃƒÂ©fÃƒÂ©rence agence est requis pour MAMDA API.")
                 raw, sheets = core["lire_fichier_agence_multifeuilles"](source)
                 try:
                     try:
@@ -729,7 +736,7 @@ async def agency_process(
                     info = {"error": file_error, "sheets": sheets}
                     out_bytes = b""
 
-            else:  # RMA â€” same pipeline as app_traitement_agence().
+            else:  # RMA Ã¢â‚¬â€ same pipeline as app_traitement_agence().
                 # Always reload the saved agency mapping so edits made in the
                 # Mapping tab are used immediately (code -> nom, ancien -> nouveau).
                 core["_sync_mapping_globals"](core["load_mapping_agences_from_file"]())
@@ -743,7 +750,7 @@ async def agency_process(
 
                 code, nom_detecte, numero, raison_echec = _safe(
                     lambda: core["detecter_agence_depuis_police_agence"](raw),
-                    (None, None, None, "Agence non dÃ©tectÃ©e"),
+                    (None, None, None, "Agence non dÃƒÂ©tectÃƒÂ©e"),
                 )
                 col_date = next(
                     (col for col in raw.columns if "date" in str(col).lower()), None
@@ -847,7 +854,7 @@ async def agency_process(
                     and int(quality.get("police_invalides", 0) or 0) > 0
                 )
                 if police_incomplete:
-                    # RMA: si NÂ° Police est incomplet, on ne modifie RIEN dans le
+                    # RMA: si NÃ‚Â° Police est incomplet, on ne modifie RIEN dans le
                     # fichier (ni dates ni autres colonnes) et on le signale.
                     df = raw.iloc[0:0].copy()
                     out_bytes = b""
@@ -855,14 +862,14 @@ async def agency_process(
                     info = {
                         "rowsIn": len(raw), "rowsOut": 0,
                         "agence": nom_agence,
-                        "raisonEchec": "NÂ° police non complet",
+                        "raisonEchec": "NÃ‚Â° police non complet",
                     }
                 elif not nom_agence:
                     df = raw.iloc[0:0].copy()
                     out_bytes = b""
                     info = {
                         "rowsIn": len(raw), "rowsOut": 0, "agence": None,
-                        "raisonEchec": raison_echec or "Agence non dÃ©tectÃ©e",
+                        "raisonEchec": raison_echec or "Agence non dÃƒÂ©tectÃƒÂ©e",
                     }
                 else:
                     df = core["traiter_fichier_agence"](
@@ -949,7 +956,7 @@ async def agency_process(
             suffix = "" if len(files) == 1 else f"_{index}"
             out_name = rma_out_names.get(name) or f"{prefix}_{label}{suffix}_{mmyyyy}.xlsx"
             police_reason = (
-                "NÂ° police non complet" if kind == "rma" and str((info or {}).get("raisonEchec") or "") == "NÂ° police non complet"
+                "NÃ‚Â° police non complet" if kind == "rma" and str((info or {}).get("raisonEchec") or "") == "NÃ‚Â° police non complet"
                 else ""
             )
             no_output = bool(file_error) or bool(police_reason) or (
@@ -973,9 +980,9 @@ async def agency_process(
                 "Agence": (rma_meta.get(name) or {}).get("nom") or "-",
                 "Lignes": 0 if no_output else len(df),
                 "Sortie": out_name,
-                "Statut": f"âŒ {file_error}" if file_error else (
-                    f"âŒ {police_reason}" if police_reason else (
-                        "âš ï¸ SANS SORTIE" if no_output else "âœ… OK"
+                "Statut": f"Ã¢ÂÅ’ {file_error}" if file_error else (
+                    f"Ã¢ÂÅ’ {police_reason}" if police_reason else (
+                        "Ã¢Å¡Â Ã¯Â¸Â SANS SORTIE" if no_output else "Ã¢Å“â€¦ OK"
                     )
                 ),
             })
@@ -1021,8 +1028,8 @@ async def agency_process(
                 row["Polices invalides"] = control.get("policeInvalides", 0)
                 row["Dates invalides"] = control.get("datesInvalides", 0)
                 row["Colonnes manquantes"] = ", ".join(control.get("colonnesManquantes") or [])
-                row["Codes dÃ©tectÃ©s"] = ", ".join(control.get("codesDetectes") or [])
-                row["Ã‰tat mapping"] = control.get("mappingStatus", "")
+                row["Codes dÃƒÂ©tectÃƒÂ©s"] = ", ".join(control.get("codesDetectes") or [])
+                row["Ãƒâ€°tat mapping"] = control.get("mappingStatus", "")
                 row["Double code"] = "oui" if control.get("doubleCode") else "non"
             report_df = pd.DataFrame(rapport)
 
@@ -1103,12 +1110,12 @@ async def campaigns_test(payload: dict) -> dict:
         user = result.get("user", {}) if isinstance(result, dict) else {}
         name = _first(
             user if isinstance(user, dict) else {},
-            "fullName", "name", "email", "userName", default="ClÃ© API",
+            "fullName", "name", "email", "userName", default="ClÃƒÂ© API",
         )
         return {
             "ok": True,
             "user": {"name": str(name), "raw": jsonable(user)},
-            "message": "Connexion GoMobile validÃ©e",
+            "message": "Connexion GoMobile validÃƒÂ©e",
         }
     except GomobileAPIError as exc:
         raise api_error(exc, 400) from exc
@@ -1189,7 +1196,7 @@ async def campaigns_catalog(payload: dict) -> dict:
 
 @app.post("/api/campaigns/launch")
 async def campaigns_launch(payload: dict) -> dict:
-    """Real (simplified) launch: audience â†’ ingestion â†’ campaign â†’ activation."""
+    """Real (simplified) launch: audience Ã¢â€ â€™ ingestion Ã¢â€ â€™ campaign Ã¢â€ â€™ activation."""
     try:
         api = _make_api(str(payload.get("apiKey", "")), str(payload.get("apiBase", "")))
         steps: list[dict] = []
@@ -1198,7 +1205,7 @@ async def campaigns_launch(payload: dict) -> dict:
         audience_name = str(payload.get("audienceName") or list_name).strip()
         flow_id = str(payload.get("flowId") or "").strip()
         if not flow_id:
-            raise ValueError("Un flow doit Ãªtre sÃ©lectionnÃ©.")
+            raise ValueError("Un flow doit ÃƒÂªtre sÃƒÂ©lectionnÃƒÂ©.")
 
         # 1) Build the CSV payload from the contacts supplied by the UI.
         contacts = payload.get("contacts") or []
@@ -1212,22 +1219,22 @@ async def campaigns_launch(payload: dict) -> dict:
             if phone:
                 lines.append(phone)
         csv_bytes = "\n".join(lines).encode("utf-8-sig")
-        steps.append({"label": "Fichier contacts", "detail": f"{len(lines) - 1} numÃ©ros TEL_GSM"})
+        steps.append({"label": "Fichier contacts", "detail": f"{len(lines) - 1} numÃƒÂ©ros TEL_GSM"})
 
         # 2) Reuse or create the audience.
         matches = api.find_audiences_by_name(audience_name)
         audience = matches[0] if matches else None
         if audience:
             audience_id = str(audience.get("id", ""))
-            steps.append({"label": "Audience", "detail": f"RÃ©utilisÃ©e Â· {audience_id}"})
+            steps.append({"label": "Audience", "detail": f"RÃƒÂ©utilisÃƒÂ©e Ã‚Â· {audience_id}"})
         else:
             audience = api.create_audience(
-                audience_name, description=f"Audience GoMobile Studio â€” {list_name}"
+                audience_name, description=f"Audience GoMobile Studio Ã¢â‚¬â€ {list_name}"
             )
             audience_id = str(audience.get("id", ""))
-            steps.append({"label": "Audience", "detail": f"CrÃ©Ã©e Â· {audience_id}"})
+            steps.append({"label": "Audience", "detail": f"CrÃƒÂ©ÃƒÂ©e Ã‚Â· {audience_id}"})
         if not audience_id:
-            raise ValueError("L'API n'a pas renvoyÃ© l'ID de l'audience.")
+            raise ValueError("L'API n'a pas renvoyÃƒÂ© l'ID de l'audience.")
 
         # 3) Upload + validate + execute ingestion.
         upload = api.upload_ingestion(f"{list_name}.csv", csv_bytes, audience_id=audience_id)
@@ -1235,7 +1242,7 @@ async def campaigns_launch(payload: dict) -> dict:
             upload.get("sessionId") or upload.get("session_id") or ""
         )
         if not session_id:
-            raise ValueError("L'API n'a pas renvoyÃ© de sessionId pour l'import.")
+            raise ValueError("L'API n'a pas renvoyÃƒÂ© de sessionId pour l'import.")
         headers = parse_headers_from_bytes(f"{list_name}.csv", csv_bytes)
         column = 0
         for index, header in enumerate(headers):
@@ -1247,8 +1254,8 @@ async def campaigns_launch(payload: dict) -> dict:
         )
         api.wait_for_ingestion_job(api.execute_ingestion(session_id))
         steps.append({
-            "label": "Contacts importÃ©s",
-            "detail": f"Session {session_id} Â· colonne {column} Â· {jsonable(validation)[:120]}",
+            "label": "Contacts importÃƒÂ©s",
+            "detail": f"Session {session_id} Ã‚Â· colonne {column} Ã‚Â· {jsonable(validation)[:120]}",
         })
 
         # 4) Resolve flow and schedule.
@@ -1280,7 +1287,7 @@ async def campaigns_launch(payload: dict) -> dict:
         if start_at <= datetime.now(GOMOBILE_TIMEZONE):
             raise ValueError(
                 f"La date de planification {schedule_day.strftime('%d/%m/%Y')} "
-                "est dÃ©jÃ  passÃ©e. Choisissez une date future."
+                "est dÃƒÂ©jÃƒÂ  passÃƒÂ©e. Choisissez une date future."
             )
 
         did_ids = []
@@ -1289,7 +1296,7 @@ async def campaigns_launch(payload: dict) -> dict:
 
         campaign_payload = build_campaign_payload(
             name=audience_name,
-            description=f"Campagne GoMobile Studio â€” {list_name}",
+            description=f"Campagne GoMobile Studio Ã¢â‚¬â€ {list_name}",
             flow=flow,
             audience_id=audience_id,
             did_ids=did_ids,
@@ -1299,18 +1306,18 @@ async def campaigns_launch(payload: dict) -> dict:
         )
         campaign = api.create_campaign(campaign_payload)
         campaign_id = str(_first(campaign, "id", "campaignId", default=""))
-        steps.append({"label": "Campagne", "detail": f"CrÃ©Ã©e Â· {campaign_id or 'ID inconnu'}"})
+        steps.append({"label": "Campagne", "detail": f"CrÃƒÂ©ÃƒÂ©e Ã‚Â· {campaign_id or 'ID inconnu'}"})
 
         if payload.get("activate", True) and campaign_id:
             api.activate_campaign(campaign_id)
-            steps.append({"label": "Activation", "detail": "Campagne activÃ©e"})
+            steps.append({"label": "Activation", "detail": "Campagne activÃƒÂ©e"})
         elif campaign_id:
-            steps.append({"label": "Activation", "detail": "IgnorÃ©e (option dÃ©sactivÃ©e)"})
+            steps.append({"label": "Activation", "detail": "IgnorÃƒÂ©e (option dÃƒÂ©sactivÃƒÂ©e)"})
 
         return {
             "ok": True,
             "steps": steps,
-            "message": f"Campagne Â« {audience_name} Â» lancÃ©e",
+            "message": f"Campagne Ã‚Â« {audience_name} Ã‚Â» lancÃƒÂ©e",
             "campaignId": campaign_id,
         }
     except GomobileAPIError as exc:
