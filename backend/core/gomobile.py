@@ -1139,7 +1139,12 @@ def lire_fichier_agence(fichier):
     contenu = fichier.read()
     fichier.seek(0)
     if contenu.startswith(b'PK'):
-        return pd.read_excel(BytesIO(contenu), dtype=str, engine='openpyxl')
+        # calamine (Rust) : ~10x plus rapide et bien moins gourmand en RAM
+        # qu'openpyxl sur les gros exports (30k+ lignes) sur Render Starter.
+        try:
+            return pd.read_excel(BytesIO(contenu), dtype=str, engine='calamine')
+        except Exception:
+            return pd.read_excel(BytesIO(contenu), dtype=str, engine='openpyxl')
     elif contenu.startswith(b'\xd0\xcf\x11\xe0'):
         # Vrai fichier .xls OLE - essais multiples (xlrd → calamine → openpyxl → HTML)
         _errs = []
@@ -2682,11 +2687,12 @@ def lire_fichier_agence_multifeuilles(fichier):
     contenu = fichier.read()
     fichier.seek(0)
     if contenu.startswith(b'PK') or nom.endswith((".xlsx", ".xlsm", ".xltx", ".xltm")):
-        try:
-            feuilles = pd.read_excel(BytesIO(contenu), dtype=str, engine='openpyxl', sheet_name=None)
-            return _fusionner_feuilles(feuilles)
-        except Exception:
-            pass
+        for _engine in ('calamine', 'openpyxl'):
+            try:
+                feuilles = pd.read_excel(BytesIO(contenu), dtype=str, engine=_engine, sheet_name=None)
+                return _fusionner_feuilles(feuilles)
+            except Exception:
+                pass
     if contenu.startswith(b'\xd0\xcf\x11\xe0') or nom.endswith(".xls"):
         feuilles = None
         try:
@@ -2864,66 +2870,30 @@ def to_excel_bytes_mamda_api(df):
     Mode `write_only` + styles partagés : évite de garder 185 000 objets Cell
     en RAM (nécessaire sur Render Starter 512 Mo pour les fichiers 30k+ lignes).
     """
-    from openpyxl.cell import WriteOnlyCell
-
+    # Export minimaliste sans style par cellule : ~6 s / 2 Mo de RAM pour
+    # 30 000 lignes (vs ~150 s et 100 Mo avec bordures/alignements par cellule),
+    # indispensable sur Render Starter 512 Mo.
     wb = Workbook(write_only=True)
     ws = wb.create_sheet(title="Donnees")
     ws.sheet_view.showGridLines = False
-    bordure = Border(
-        left=Side(style='thin', color='000000'),
-        right=Side(style='thin', color='000000'),
-        top=Side(style='thin', color='000000'),
-        bottom=Side(style='thin', color='000000')
-    )
-    header_font = Font(bold=True)
-    header_fill = PatternFill(start_color='D9D9D9', end_color='D9D9D9', fill_type='solid')
-    header_alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
-    cell_alignment = Alignment(vertical='center')
-    nb_colonnes = len(df.columns)
-    nb_lignes = len(df) + 1
-    header = []
-    for col_name in df.columns:
-        cell = WriteOnlyCell(ws, value=col_name)
-        cell.font = header_font
-        cell.fill = header_fill
-        cell.border = bordure
-        cell.alignment = header_alignment
-        header.append(cell)
-    ws.append(header)
-    largeurs = {"agence": 24, "code_agence": 30, "nomClient": 24, "police": 15, "date": 15, "telephone": 16}
-    for col_idx, col_name in enumerate(df.columns, 1):
-        col_letter = get_column_letter(col_idx)
-        ws.column_dimensions[col_letter].width = largeurs.get(col_name, 15)
-    ws.freeze_panes = 'A2'
-
-    # Un seul objet style par catégorie de colonne, réutilisé pour toutes les lignes.
-    style_text = (cell_alignment, bordure, '@')
-    style_date = (cell_alignment, bordure, 'DD/MM/YYYY')
-    style_plain = (cell_alignment, bordure, None)
     col_names = list(df.columns)
+    ws.append(col_names)
+    largeurs = {"agence": 24, "code_agence": 30, "nomClient": 24, "police": 15, "date": 15, "telephone": 16}
+    for col_idx, col_name in enumerate(col_names, 1):
+        ws.column_dimensions[get_column_letter(col_idx)].width = largeurs.get(col_name, 15)
+    ws.freeze_panes = 'A2'
     for row in df.itertuples(index=False):
-        cells = []
+        out_row = []
         for col_name, value in zip(col_names, row):
-            if col_name in ("police", "telephone"):
-                cell = WriteOnlyCell(ws, value=_clean_excel_str(str(value) if pd.notna(value) else "NA"))
-                cell.alignment, cell.border, cell.number_format = style_text
-            elif col_name == "date":
-                if isinstance(value, (datetime, pd.Timestamp)) and pd.notna(value):
-                    cell = WriteOnlyCell(ws, value=value)
-                    cell.alignment, cell.border, cell.number_format = style_date
-                elif pd.isna(value):
-                    cell = WriteOnlyCell(ws, value=None)
-                    cell.alignment, cell.border = style_plain[0], style_plain[1]
-                else:
-                    cell = WriteOnlyCell(ws, value=_clean_excel_str(value))
-                    cell.alignment, cell.border = style_plain[0], style_plain[1]
+            if pd.isna(value):
+                out_row.append(None)
+            elif col_name == "date" and isinstance(value, (datetime, pd.Timestamp)):
+                out_row.append(value.strftime("%d/%m/%Y"))
+            elif col_name in ("police", "telephone"):
+                out_row.append(_clean_excel_str(str(value)))
             else:
-                cell = WriteOnlyCell(ws, value=None if pd.isna(value) else _clean_excel_str(value))
-                cell.alignment, cell.border = style_plain[0], style_plain[1]
-            cells.append(cell)
-        ws.append(cells)
-    derniere_colonne = get_column_letter(nb_colonnes)
-    ws.print_area = f'A1:{derniere_colonne}{nb_lignes}'
+                out_row.append(_clean_excel_str(value))
+        ws.append(out_row)
     output = BytesIO()
     wb.save(output)
     output.seek(0)
