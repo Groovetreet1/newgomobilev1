@@ -284,22 +284,34 @@ async def agency_mamda_prepare(
         src_bytes = await file.read()
         src_path = folder / (file.filename or "source.xlsx")
         src_path.write_bytes(src_bytes)
-        ref_path = folder / "reference.xlsx"
+        ref_df = None
         if reference is not None:
-            ref_path.write_bytes(await reference.read())
+            ref_bytes = await reference.read()
+            ref_path = folder / "reference.xlsx"
+            ref_path.write_bytes(ref_bytes)
+            class _RefNamed(io.BytesIO):
+                def __init__(self, data: bytes, name: str) -> None:
+                    super().__init__(data)
+                    self.name = name
+            ref_df = core["lire_fichier_agence"](_RefNamed(ref_bytes, reference.filename or "reference.xlsx"))
+            ref_df.to_pickle(folder / "reference.pkl")
         class _NamedBytes(io.BytesIO):
             def __init__(self, data: bytes, name: str) -> None:
                 super().__init__(data)
                 self.name = name
 
-        raw = core["lire_fichier_agence"](_NamedBytes(src_bytes, src_path.name))
+        raw, sheets = core["lire_fichier_agence_multifeuilles"](_NamedBytes(src_bytes, src_path.name))
+        # Cache le dataframe fusionné pour éviter de relire le XLSX à chaque lot.
+        raw.to_pickle(folder / "source.pkl")
+        size = max(500, min(int(chunkSize), 10000))
         return {
             "ok": True,
             "job": job,
             "name": file.filename or "source.xlsx",
+            "sheets": sheets,
             "rows": len(raw),
-            "chunkSize": max(500, min(int(chunkSize), 10000)),
-            "chunks": math.ceil(len(raw) / max(500, min(int(chunkSize), 10000))),
+            "chunkSize": size,
+            "chunks": math.ceil(len(raw) / size),
         }
     except Exception as exc:
         raise fail(exc)
@@ -313,20 +325,14 @@ async def agency_mamda_chunk(
     """Traite un lot d'un job prÃƒÂ©parÃƒÂ© par /api/agency/mamda-prepare."""
     try:
         folder = STORAGE_DIR / f"mamda_{re.sub(r'[^a-zA-Z0-9_]', '', job)}"
-        sources = [p for p in folder.glob("*") if p.name != "reference.xlsx"]
-        if not sources:
-            raise ValueError("Job MAMDA introuvable ou expirÃƒÂ©.")
-        src_path = sources[0]
-        ref_path = folder / "reference.xlsx"
-        ref_df = None
-        if ref_path.exists():
-            class _RefBytes(io.BytesIO):
-                def __init__(self, data: bytes, name: str) -> None:
-                    super().__init__(data)
-                    self.name = name
-
-            ref_df = core["lire_fichier_agence"](_RefBytes(ref_path.read_bytes(), ref_path.name))
-        if ref_df is None:
+        cache = folder / "source.pkl"
+        if not cache.exists():
+            raise ValueError("Job MAMDA introuvable ou expiré.")
+        raw = pd.read_pickle(cache)
+        ref_cache = folder / "reference.pkl"
+        if ref_cache.exists():
+            ref_df = pd.read_pickle(ref_cache)
+        else:
             agencies = core["load_mapping_agences_from_file"]()
             core["_sync_mapping_globals"](agencies)
             ref_df = pd.DataFrame([
@@ -334,13 +340,6 @@ async def agency_mamda_chunk(
                 for code, name in agencies.items()
             ])
         mapping = _enhance_mamda_mapping(core["construire_mapping_mamda"](ref_df))
-        class _SrcBytes(io.BytesIO):
-            def __init__(self, data: bytes, name: str) -> None:
-                super().__init__(data)
-                self.name = name
-
-        src_data = src_path.read_bytes()
-        raw = core["lire_fichier_agence"](_SrcBytes(src_data, src_path.name))
         chunk_size = 4000
         start = max(0, int(chunkIndex)) * chunk_size
         end = start + chunk_size
