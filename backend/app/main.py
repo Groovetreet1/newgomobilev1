@@ -364,17 +364,20 @@ async def agency_mamda_chunk(
 
 
 @app.post("/api/agency/mamda-merge")
-async def agency_mamda_merge(chunks: list[UploadFile] = File(...)) -> dict:
-    """Assemble les lots MAMDA API en un seul classeur final (write_only)."""
+async def agency_mamda_merge(
+    chunks: list[UploadFile] = File(...),
+    supprNA: str = Form("false"),
+) -> dict:
+    """Assemble les lots MAMDA API (write_only) et gere les code_agence = NA."""
     try:
         if not chunks:
-            raise ValueError("Aucun lot ÃƒÂ  assembler.")
+            raise ValueError("Aucun lot a assembler.")
+        drop_na = str(supprNA).lower() in ("true", "1", "yes", "on")
         frames = []
         total_na = 0
         agences_manquantes: dict = {}
         for chunk in chunks:
             chunk_bytes = await chunk.read()
-            # keep_default_na=False : préserve la chaîne "NA" des lignes non mappées.
             chunk_df = pd.read_excel(io.BytesIO(chunk_bytes), dtype=str,
                                      engine="calamine", keep_default_na=False)
             frames.append(chunk_df)
@@ -386,27 +389,45 @@ async def agency_mamda_merge(chunks: list[UploadFile] = File(...)) -> dict:
                     for key, value in counts.items():
                         agences_manquantes[str(key)] = agences_manquantes.get(str(key), 0) + int(value)
         df = pd.concat(frames, ignore_index=True) if len(frames) > 1 else frames[0]
-        out_bytes = as_bytes(core["to_excel_bytes_mamda_api"](df))
         base = Path(chunks[0].filename or "MAMDA_API").stem
         clean_base = re.sub(r"_PART_\d+$", "", base)
-        out_name = f"{clean_base}_TRAITE.xlsx"
+        na_mask = df["code_agence"].astype(str).str.upper() == "NA" if "code_agence" in df.columns else pd.Series(False, index=df.index)
+
+        out_files: list[dict] = []
+        clean = df[~na_mask].reset_index(drop=True) if drop_na else df
+        clean_name = f"{clean_base}_SANS_NA.xlsx" if drop_na else f"{clean_base}_TRAITE.xlsx"
+        out_files.append({
+            "name": clean_name,
+            "columns": [str(c) for c in clean.columns],
+            "rows": clean.head(10).values.tolist(),
+            "info": {
+                "rowsIn": len(df),
+                "rowsOut": len(clean),
+                "nb_na": total_na,
+                "chunks": len(chunks),
+                "agences_manquantes": agences_manquantes,
+            },
+            "file": save_file(clean_name, as_bytes(core["to_excel_bytes_mamda_api"](clean)), "xlsx"),
+        })
+        if drop_na and total_na > 0:
+            na_df = df[na_mask].reset_index(drop=True)
+            na_name = f"{clean_base}_NA.xlsx"
+            out_files.append({
+                "name": na_name,
+                "columns": [str(c) for c in na_df.columns],
+                "rows": na_df.head(10).values.tolist(),
+                "info": {"rowsOut": len(na_df), "nb_na": len(na_df)},
+                "file": save_file(na_name, as_bytes(core["to_excel_bytes_mamda_api"](na_df)), "xlsx"),
+            })
         return {
             "ok": True,
-            "results": [{
-                "name": out_name,
-                "columns": [str(c) for c in df.columns],
-                "rows": df.head(10).values.tolist(),
-                "info": {
-                    "rowsOut": len(df),
-                    "chunks": len(chunks),
-                    "nb_na": total_na,
-                    "agences_manquantes": agences_manquantes,
-                },
-                "file": save_file(out_name, out_bytes, "xlsx"),
-            }],
+            "results": out_files,
             "archives": [],
+            "nb_na": total_na,
+            "agences_manquantes": agences_manquantes,
         }
     except Exception as exc:
+        raise fail(exc)
         raise fail(exc)
 
 

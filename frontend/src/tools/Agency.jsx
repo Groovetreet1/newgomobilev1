@@ -219,6 +219,7 @@ export default function Agency() {
       }
       const mergeForm = new FormData()
       parts.forEach((part) => mergeForm.append('chunks', part))
+      mergeForm.append('supprNA', supprNA ? 'true' : 'false')
       const finalData = await postForm('/api/agency/mamda-merge', mergeForm)
       return finalData
     }
@@ -438,8 +439,9 @@ export default function Agency() {
   const results = result?.results || []
   const rowCount = results.reduce((sum, item) => sum + (item.rows?.length || 0), 0)
   const isMamda = kind === 'mamda' || kind === 'mamdaApi'
-  const naTotal = results.reduce((sum, item) => sum + (item.info?.naCount || 0), 0)
-  const missingAgencies = results.reduce((all, item) => {
+  const naTotal = result?.nb_na ?? results.reduce((sum, item) =>
+    sum + (item.info?.nb_na ?? item.info?.naCount ?? 0), 0)
+  const missingAgencies = result?.agences_manquantes || results.reduce((all, item) => {
     for (const [name, count] of Object.entries(item.info?.agencesManquantes || {})) {
       all[name] = (all[name] || 0) + Number(count || 0)
     }
@@ -448,7 +450,7 @@ export default function Agency() {
   const stats = [
     { label: 'Fichiers traités', value: results.length, tone: 'blue', icon: FileSpreadsheet },
     { label: 'Lignes générées', value: rowCount, tone: 'mint', icon: CheckCheck },
-    ...(isMamda ? [{ label: 'Lignes NA', value: naTotal, tone: 'red', icon: AlertTriangle }] : []),
+    ...(isMamda ? [{ label: 'Total NA (code_agence)', value: naTotal, tone: naTotal ? 'red' : 'mint', icon: AlertTriangle }] : []),
     { label: 'Archives', value: result?.archives?.length || 0, tone: 'gold', icon: Layers3 },
   ]
   const reportRows = result?.report?.rows || []
@@ -785,14 +787,19 @@ export default function Agency() {
                         title="Lignes NA — agences manquantes"
                         description="Ces lignes n’ont pas pu être résolues par VLOOKUP. Corrigez la liste agence | code_agence ou le Mapping, puis relancez."
                         action={
-                          <Chip tone={naTotal ? 'gold' : 'mint'}>
-                            {naTotal ? `${naTotal} NA au total` : 'Aucune NA'}
+                          <Chip tone={naTotal ? 'red' : 'mint'}>
+                            {naTotal ? `${naTotal} NA (code_agence)` : 'Aucune NA'}
                           </Chip>
                         }
                       />
+                      <Notice icon={supprNA ? CheckCheck : AlertTriangle} tone={supprNA ? 'mint' : 'gold'}>
+                        {supprNA
+                          ? 'Option « Supprimer les lignes NA » active : 1 fichier sans les lignes NA + 1 fichier contenant uniquement les lignes NA.'
+                          : 'Option « Supprimer les lignes NA » désactivée : les lignes NA (code_agence = NA) restent dans le fichier final.'}
+                      </Notice>
                       {Object.keys(missingAgencies).length > 0 && (
                         <Notice icon={AlertTriangle} tone="gold">
-                          Agences à ajouter :{' '}
+                          Agences à ajouter (code_agence = NA) :{' '}
                           {Object.entries(missingAgencies)
                             .sort((a, b) => b[1] - a[1])
                             .slice(0, 20)
