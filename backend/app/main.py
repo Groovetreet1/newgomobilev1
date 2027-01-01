@@ -334,7 +334,13 @@ async def agency_mamda_chunk(
                 for code, name in agencies.items()
             ])
         mapping = _enhance_mamda_mapping(core["construire_mapping_mamda"](ref_df))
-        raw = core["lire_fichier_agence"](as_file(src_path))
+        class _SrcBytes(io.BytesIO):
+            def __init__(self, data: bytes, name: str) -> None:
+                super().__init__(data)
+                self.name = name
+
+        src_data = src_path.read_bytes()
+        raw = core["lire_fichier_agence"](_SrcBytes(src_data, src_path.name))
         chunk_size = 4000
         start = max(0, int(chunkIndex)) * chunk_size
         end = start + chunk_size
