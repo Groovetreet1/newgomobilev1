@@ -2859,10 +2859,15 @@ def traiter_fichier_mamda_api(df_trait, mapping, format_date='FR'):
 
 
 def to_excel_bytes_mamda_api(df):
-    """Export MAMDA API : police + telephone en texte (@), date en DD/MM/YYYY si vraie date."""
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Donnees"
+    """Export MAMDA API : police + telephone en texte (@), date en DD/MM/YYYY si vraie date.
+
+    Mode `write_only` + styles partagés : évite de garder 185 000 objets Cell
+    en RAM (nécessaire sur Render Starter 512 Mo pour les fichiers 30k+ lignes).
+    """
+    from openpyxl.cell import WriteOnlyCell
+
+    wb = Workbook(write_only=True)
+    ws = wb.create_sheet(title="Donnees")
     ws.sheet_view.showGridLines = False
     bordure = Border(
         left=Side(style='thin', color='000000'),
@@ -2876,60 +2881,47 @@ def to_excel_bytes_mamda_api(df):
     cell_alignment = Alignment(vertical='center')
     nb_colonnes = len(df.columns)
     nb_lignes = len(df) + 1
-    for col_idx, col_name in enumerate(df.columns, 1):
-        cell = ws.cell(row=1, column=col_idx, value=col_name)
+    header = []
+    for col_name in df.columns:
+        cell = WriteOnlyCell(ws, value=col_name)
         cell.font = header_font
         cell.fill = header_fill
         cell.border = bordure
         cell.alignment = header_alignment
-    # Styles partagés : instancier 2 objets Style par cellule (185 610 cellules)
-    # saturait la RAM du serveur. openpyxl réutilise les mêmes objets ici.
-    from copy import copy as _copy_style
-
-    STYLE_TEXT = None
-    STYLE_DATE = None
-    STYLE_PLAIN = None
-    col_names = list(df.columns)
-    for row_idx, row in enumerate(df.itertuples(index=False), 2):
-        for col_idx, (col_name, value) in enumerate(zip(col_names, row), 1):
-            cell = ws.cell(row=row_idx, column=col_idx)
-            if col_name in ("police", "telephone"):
-                cell.value = _clean_excel_str(str(value) if pd.notna(value) else "NA")
-                cell.number_format = '@'
-                style = STYLE_TEXT
-            elif col_name == "date":
-                if isinstance(value, (datetime, pd.Timestamp)) and pd.notna(value):
-                    cell.value = value
-                    cell.number_format = 'DD/MM/YYYY'
-                    style = STYLE_DATE
-                elif pd.isna(value):
-                    cell.value = None
-                    style = STYLE_PLAIN
-                else:
-                    cell.value = _clean_excel_str(value)
-                    style = STYLE_PLAIN
-            else:
-                cell.value = None if pd.isna(value) else _clean_excel_str(value)
-                style = STYLE_PLAIN
-            if style is None:
-                style = (_copy_style(cell.font), _copy_style(cell.fill),
-                         _copy_style(cell.border), _copy_style(cell.alignment))
-                if col_name in ("police", "telephone"):
-                    STYLE_TEXT = style
-                elif col_name == "date":
-                    STYLE_DATE = style
-                else:
-                    STYLE_PLAIN = style
-            else:
-                cell.font, cell.fill, cell.border, cell.alignment = (
-                    _copy_style(style[0]), _copy_style(style[1]),
-                    _copy_style(style[2]), _copy_style(style[3]),
-                )
+        header.append(cell)
+    ws.append(header)
     largeurs = {"agence": 24, "code_agence": 30, "nomClient": 24, "police": 15, "date": 15, "telephone": 16}
     for col_idx, col_name in enumerate(df.columns, 1):
         col_letter = get_column_letter(col_idx)
         ws.column_dimensions[col_letter].width = largeurs.get(col_name, 15)
     ws.freeze_panes = 'A2'
+
+    # Un seul objet style par catégorie de colonne, réutilisé pour toutes les lignes.
+    style_text = (cell_alignment, bordure, '@')
+    style_date = (cell_alignment, bordure, 'DD/MM/YYYY')
+    style_plain = (cell_alignment, bordure, None)
+    col_names = list(df.columns)
+    for row in df.itertuples(index=False):
+        cells = []
+        for col_name, value in zip(col_names, row):
+            if col_name in ("police", "telephone"):
+                cell = WriteOnlyCell(ws, value=_clean_excel_str(str(value) if pd.notna(value) else "NA"))
+                cell.alignment, cell.border, cell.number_format = style_text
+            elif col_name == "date":
+                if isinstance(value, (datetime, pd.Timestamp)) and pd.notna(value):
+                    cell = WriteOnlyCell(ws, value=value)
+                    cell.alignment, cell.border, cell.number_format = style_date
+                elif pd.isna(value):
+                    cell = WriteOnlyCell(ws, value=None)
+                    cell.alignment, cell.border = style_plain[0], style_plain[1]
+                else:
+                    cell = WriteOnlyCell(ws, value=_clean_excel_str(value))
+                    cell.alignment, cell.border = style_plain[0], style_plain[1]
+            else:
+                cell = WriteOnlyCell(ws, value=None if pd.isna(value) else _clean_excel_str(value))
+                cell.alignment, cell.border = style_plain[0], style_plain[1]
+            cells.append(cell)
+        ws.append(cells)
     derniere_colonne = get_column_letter(nb_colonnes)
     ws.print_area = f'A1:{derniere_colonne}{nb_lignes}'
     output = BytesIO()
