@@ -373,9 +373,18 @@ async def agency_mamda_merge(chunks: list[UploadFile] = File(...)) -> dict:
         total_na = 0
         agences_manquantes: dict = {}
         for chunk in chunks:
-            chunk_df = core["lire_fichier_agence"](as_file(chunk))
+            chunk_bytes = await chunk.read()
+            # keep_default_na=False : préserve la chaîne "NA" des lignes non mappées.
+            chunk_df = pd.read_excel(io.BytesIO(chunk_bytes), dtype=str,
+                                     engine="calamine", keep_default_na=False)
             frames.append(chunk_df)
-            total_na += int((chunk_df["code_agence"].astype(str).str.upper() == "NA").sum()) if "code_agence" in chunk_df.columns else 0
+            if "code_agence" in chunk_df.columns:
+                na_mask = chunk_df["code_agence"].astype(str).str.upper() == "NA"
+                total_na += int(na_mask.sum())
+                if "agence" in chunk_df.columns:
+                    counts = chunk_df.loc[na_mask, "agence"].value_counts().to_dict()
+                    for key, value in counts.items():
+                        agences_manquantes[str(key)] = agences_manquantes.get(str(key), 0) + int(value)
         df = pd.concat(frames, ignore_index=True) if len(frames) > 1 else frames[0]
         out_bytes = as_bytes(core["to_excel_bytes_mamda_api"](df))
         base = Path(chunks[0].filename or "MAMDA_API").stem
