@@ -2785,15 +2785,22 @@ def traiter_fichier_mamda_api(df_trait, mapping, format_date='FR'):
         s = str(v).strip()
         return s if s and s.lower() not in ("nan", "none", "nat") else "NA"
 
-    out["agence"] = df_trait[col_ag].apply(_txt)
+    # VLOOKUP vectorisé via un cache par libellé (évite de recalculer
+    # _cles_agence 30 000+ fois pour un même nom d'agence).
+    agence_series = df_trait[col_ag].map(_txt)
+    out["agence"] = agence_series
+    cache_codes: dict = {}
     codes = []
-    for v in df_trait[col_ag]:
-        trouve = "NA"
-        for k in _cles_agence(v):
-            if k in mapping:
-                trouve = mapping[k]
-                break
-        codes.append(trouve)
+    for v in agence_series:
+        code = cache_codes.get(v)
+        if code is None:
+            code = "NA"
+            for k in _cles_agence(v):
+                if k in mapping:
+                    code = mapping[k]
+                    break
+            cache_codes[v] = code
+        codes.append(code)
     out["code_agence"] = codes
     if col_nom_src is not None:
         out["nomClient"] = df_trait[col_nom_src].apply(_txt)
@@ -2804,18 +2811,30 @@ def traiter_fichier_mamda_api(df_trait, mapping, format_date='FR'):
     else:
         out["police"] = "NA"
     if col_date_src is not None:
-        def _conv_date(x):
-            if pd.isna(x) or str(x).strip() in ("", "nan", "None", "NaT"):
-                return pd.NaT
-            d = convertir_date_agence(x, format_date)
-            if d is not None and pd.notna(d):
-                return d
-            return str(x).strip()
-        out["date"] = df_trait[col_date_src].apply(_conv_date)
+        raw_dates = df_trait[col_date_src]
+        # Chemin vectorisé pour dates ISO (YYYY-MM-DD) : évite 30 000 appels
+        # individuels à pd.to_datetime / convertir_date_agence.
+        iso_mask = raw_dates.astype(str).str.match(r'^\d{4}-\d{2}-\d{2}')
+        if bool(iso_mask.all()):
+            out["date"] = pd.to_datetime(raw_dates, format="%Y-%m-%d", errors="coerce")
+        else:
+            def _conv_date(x):
+                if pd.isna(x) or str(x).strip() in ("", "nan", "None", "NaT"):
+                    return pd.NaT
+                d = convertir_date_agence(x, format_date)
+                if d is not None and pd.notna(d):
+                    return d
+                return str(x).strip()
+            out["date"] = raw_dates.apply(_conv_date)
     else:
         out["date"] = pd.NaT
     if col_tel_src is not None:
-        out["telephone"] = df_trait[col_tel_src].apply(formater_telephone_api)
+        # Cache par numéro brut (beaucoup de doublons dans les exports)
+        tel_cache: dict = {}
+        out["telephone"] = [
+            tel_cache.setdefault(v, formater_telephone_api(v))
+            for v in df_trait[col_tel_src]
+        ]
     else:
         out["telephone"] = "NA"
     out = out.reindex(columns=COLONNES_MAMDA_API)
@@ -2863,28 +2882,49 @@ def to_excel_bytes_mamda_api(df):
         cell.fill = header_fill
         cell.border = bordure
         cell.alignment = header_alignment
+    # Styles partagés : instancier 2 objets Style par cellule (185 610 cellules)
+    # saturait la RAM du serveur. openpyxl réutilise les mêmes objets ici.
+    from copy import copy as _copy_style
+
+    STYLE_TEXT = None
+    STYLE_DATE = None
+    STYLE_PLAIN = None
+    col_names = list(df.columns)
     for row_idx, row in enumerate(df.itertuples(index=False), 2):
-        for col_idx, (col_name, value) in enumerate(zip(df.columns, row), 1):
+        for col_idx, (col_name, value) in enumerate(zip(col_names, row), 1):
             cell = ws.cell(row=row_idx, column=col_idx)
             if col_name in ("police", "telephone"):
-                v = _clean_excel_str(str(value) if pd.notna(value) else "NA")
-                cell.value = v
+                cell.value = _clean_excel_str(str(value) if pd.notna(value) else "NA")
                 cell.number_format = '@'
+                style = STYLE_TEXT
             elif col_name == "date":
                 if isinstance(value, (datetime, pd.Timestamp)) and pd.notna(value):
                     cell.value = value
                     cell.number_format = 'DD/MM/YYYY'
+                    style = STYLE_DATE
                 elif pd.isna(value):
                     cell.value = None
+                    style = STYLE_PLAIN
                 else:
                     cell.value = _clean_excel_str(value)
+                    style = STYLE_PLAIN
             else:
-                if pd.isna(value):
-                    cell.value = None
+                cell.value = None if pd.isna(value) else _clean_excel_str(value)
+                style = STYLE_PLAIN
+            if style is None:
+                style = (_copy_style(cell.font), _copy_style(cell.fill),
+                         _copy_style(cell.border), _copy_style(cell.alignment))
+                if col_name in ("police", "telephone"):
+                    STYLE_TEXT = style
+                elif col_name == "date":
+                    STYLE_DATE = style
                 else:
-                    cell.value = _clean_excel_str(value)
-            cell.border = bordure
-            cell.alignment = cell_alignment
+                    STYLE_PLAIN = style
+            else:
+                cell.font, cell.fill, cell.border, cell.alignment = (
+                    _copy_style(style[0]), _copy_style(style[1]),
+                    _copy_style(style[2]), _copy_style(style[3]),
+                )
     largeurs = {"agence": 24, "code_agence": 30, "nomClient": 24, "police": 15, "date": 15, "telephone": 16}
     for col_idx, col_name in enumerate(df.columns, 1):
         col_letter = get_column_letter(col_idx)
