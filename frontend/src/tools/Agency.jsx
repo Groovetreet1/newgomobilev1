@@ -250,8 +250,8 @@ export default function Agency() {
       toast.error('Ajoutez au moins un fichier Excel à traiter.')
       return
     }
-    if (kind === 'rma' && rmaCheck?.some((item) => item.policeInvalid > 0)) {
-      toast.error('N° police non complet : traitement bloqué. Contactez l’agence et l’utilisateur SI affichés.')
+    if (kind === 'rma' && rmaCheck?.some((item) => item.policeInvalid > 0 || item.numericPolice > 0)) {
+      toast.error('N° police non conforme (incomplet ou format nombre Excel) : traitement bloqué. Contactez l’agence et l’utilisateur SI affichés.')
       return
     }
     setLoading(true)

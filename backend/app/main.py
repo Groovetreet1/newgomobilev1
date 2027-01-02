@@ -275,7 +275,12 @@ async def agency_rma_check(files: list[UploadFile] = File(...)) -> dict:
     try:
         checks = []
         for upload in files:
-            raw = core["lire_fichier_agence"](as_file(upload))
+            raw_bytes = await upload.read()
+            class _CheckBytes(io.BytesIO):
+                def __init__(self, data: bytes, name: str) -> None:
+                    super().__init__(data)
+                    self.name = name
+            raw = core["lire_fichier_agence"](_CheckBytes(raw_bytes, upload.filename or "fichier.xlsx"))
             manquantes = core["detecter_colonnes_manquantes_template_rma"](raw)
             code, nom, _numero, raison = core["detecter_agence_depuis_police_agence"](raw)
             qualite = core["analyser_qualite_valeurs_rma"](raw, "FR")
@@ -294,7 +299,48 @@ async def agency_rma_check(files: list[UploadFile] = File(...)) -> dict:
             except Exception:
                 pass
             regen_requise = bool(old_code and new_code and old_code != new_code)
-            police_anomalie = bool(police_invalides or regen_requise or not nom or manquantes)
+            # Détecte les N° Police stockés comme nombres / format scientifique
+            # dans Excel (XL_CELL_NUMBER ou cell.data_type == 'n') : le format
+            # flottant écrase les derniers chiffres et affiche 5,86E+14.
+            numeric_police = 0
+            try:
+                lower = (upload.filename or "").lower()
+                if lower.endswith(".xls") or raw_bytes.startswith(b"\xd0\xcf\x11\xe0"):
+                    import xlrd
+                    book = xlrd.open_workbook(file_contents=raw_bytes)
+                    sheet = book.sheet_by_index(0)
+                    headers = [str(sheet.cell_value(0, c)).strip() for c in range(sheet.ncols)]
+                    pol_idx = next(
+                        (i for i, h in enumerate(headers) if "police" in core["nettoyer_colonne_agence"](h)),
+                        None,
+                    )
+                    if pol_idx is not None:
+                        numeric_police = sum(
+                            1 for r in range(1, sheet.nrows)
+                            if sheet.cell(r, pol_idx).ctype == xlrd.XL_CELL_NUMBER
+                        )
+                elif raw_bytes.startswith(b"PK"):
+                    from openpyxl import load_workbook
+                    wb = load_workbook(io.BytesIO(raw_bytes), read_only=True, data_only=False)
+                    ws = wb.active
+                    rows_iter = ws.iter_rows()
+                    headers = [str(c.value or "").strip() for c in next(rows_iter, [])]
+                    pol_idx = next(
+                        (i for i, h in enumerate(headers) if "police" in core["nettoyer_colonne_agence"](h)),
+                        None,
+                    )
+                    if pol_idx is not None:
+                        for row in rows_iter:
+                            if pol_idx < len(row):
+                                cell = row[pol_idx]
+                                if cell.data_type == "n" or (
+                                    isinstance(cell.value, str) and "E" in cell.value.upper()
+                                ):
+                                    numeric_police += 1
+                    wb.close()
+            except Exception:
+                pass
+            police_anomalie = bool(police_invalides or regen_requise or numeric_police or not nom or manquantes)
             contact = None
             if police_anomalie:
                 try:
@@ -318,6 +364,12 @@ async def agency_rma_check(files: list[UploadFile] = File(...)) -> dict:
                 issues.append(raison or "Agence non détectée")
             if police_invalides:
                 issues.append(f"N° police non complet : {police_invalides}/{police_total} ligne(s) (15 chiffres requis)")
+            if numeric_police:
+                issues.append(
+                    f"N° police enregistré comme nombre / format scientifique dans Excel "
+                    f"({numeric_police}/{police_total} ligne(s)) : chiffres perdus (ex. 5,86E+14). "
+                    "Traitement bloqué — demandez à l’agence de corriger les N° Police en texte."
+                )
             if regen_requise:
                 issues.append(
                     f"N° police non conforme au mapping (code {old_code} → {new_code}) : "
@@ -333,6 +385,7 @@ async def agency_rma_check(files: list[UploadFile] = File(...)) -> dict:
                 "policeColumn": col_pol or "",
                 "policeTotal": police_total,
                 "policeInvalid": police_invalides,
+                "numericPolice": numeric_police,
                 "missingColumns": manquantes,
                 "regenRequise": regen_requise,
                 "policeAnomalie": police_anomalie,
