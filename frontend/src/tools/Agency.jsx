@@ -99,6 +99,8 @@ export default function Agency() {
   const [naOpen, setNaOpen] = useState({})
   const [rmaIdentity, setRmaIdentity] = useState([])
   const [identifying, setIdentifying] = useState(false)
+  const [rmaCheck, setRmaCheck] = useState(null)
+  const [checkingRma, setCheckingRma] = useState(false)
 
   // Analyse
   const [analysisFiles, setAnalysisFiles] = useState([])
@@ -196,6 +198,22 @@ export default function Agency() {
     setNumbersUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [generated])
+
+  useEffect(() => {
+    if (kind !== 'rma' || !files.length) {
+      setRmaCheck(null)
+      return
+    }
+    let cancelled = false
+    setCheckingRma(true)
+    const form = new FormData()
+    files.forEach((file) => form.append('files', file))
+    postForm('/api/agency/rma-check', form)
+      .then((data) => { if (!cancelled) setRmaCheck(data.checks || []) })
+      .catch(() => { if (!cancelled) setRmaCheck(null) })
+      .finally(() => { if (!cancelled) setCheckingRma(false) })
+    return () => { cancelled = true }
+  }, [files, kind])
 
   async function runMamdaChunked() {
     for (const file of files) {
@@ -602,7 +620,8 @@ export default function Agency() {
                       {showSupprNA && (
                         <div className="toggle-block">
                           <Toggle
-                            label="Supprimer les lignes NA"
+                            label="Supprimer les lignes NA (2 fichiers)"
+                            description="Actif : 1 fichier sans NA + 1 fichier des lignes NA · Désactivé : 1 fichier avec les NA"
                             checked={supprNA}
                             onChange={setSupprNA}
                           />
@@ -613,6 +632,26 @@ export default function Agency() {
                 )}
 
               </AnimatePresence>
+
+              {isRma && (checkingRma || rmaCheck?.length > 0) && (
+                <div className="field-block">
+                  <span className="field__label">Vérification avant lancement (RMA)</span>
+                  {checkingRma ? (
+                    <Notice icon={AlertTriangle} tone="mint">Vérification des entêtes, de l’agence et des N° Police…</Notice>
+                  ) : (
+                    <div style={{ display: 'grid', gap: 8 }}>
+                      {rmaCheck.map((item, index) => (
+                        <Notice key={`${item.name}-${index}`} icon={item.ok ? CheckCheck : AlertTriangle} tone={item.ok ? 'mint' : 'gold'}>
+                          <strong>{item.name}</strong> · {item.rows} lignes · agence : <strong>{item.agence || 'non détectée'}</strong>
+                          {item.ok
+                            ? ` · entête OK · ${item.policeTotal} N° Police valides (15 chiffres)`
+                            : ` — ${item.issues.join(' · ')}`}
+                        </Notice>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="field-block">
                 <span className="field__label">Fichiers à traiter</span>

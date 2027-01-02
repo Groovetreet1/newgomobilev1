@@ -1116,15 +1116,19 @@ ALIASES_COLONNES = {
     "numero_police": "N° Police", "numéro_police": "N° Police", "num police": "N° Police",
     "police": "N° Police", "n police": "N° Police", "npolice": "N° Police",
     "n° police": "N° Police", "n°police": "N° Police",
+    "numero de police": "N° Police", "numéro de police": "N° Police",
     "interm": "Intermediaire", "intermediaire": "Intermediaire", "agence": "Intermediaire",
     "cin": "CIN", "nom": "Nom/Raison sociale", "nom_client": "Nom/Raison sociale",
     "nom client": "Nom/Raison sociale", "raison sociale": "Nom/Raison sociale",
-    "nomraison sociale": "Nom/Raison sociale",
+    "nomraison sociale": "Nom/Raison sociale", "nom reason sociale": "Nom/Raison sociale",
+    "nom raison sociale": "Nom/Raison sociale",
     "client": "Nom/Raison sociale", "usage": "Usage", "designation": "Usage",
     "immatriculation": "Immatriculation", "immat": "Immatriculation", "matricule": "Immatriculation", "matricule vehicule": "Immatriculation", "matriculevehicule": "Immatriculation", "plaque": "Immatriculation", "plaque immatriculation": "Immatriculation",
     "duree": "Duree", "durée": "Duree", "date_effet": "Date Effet",
-    "date effet": "Date Effet", "date_echeance": "Date Echeance",
-    "date echeance": "Date Echeance", "echeance": "Date Echeance",
+    "date effet": "Date Effet", "date deffet": "Date Effet",
+    "date_echeance": "Date Echeance",
+    "date echeance": "Date Echeance", "date decheance": "Date Echeance",
+    "echeance": "Date Echeance",
     "heure echeance": "Heure Echeance", "heure_echeance": "Heure Echeance",
     "segment": "Segment",
     "risque depart": "Risque départ", "risque dpart": "Risque départ",
@@ -1237,7 +1241,9 @@ def nettoyer_colonne_agence(col):
     col = col.replace('é', 'e').replace('è', 'e').replace('ê', 'e')
     col = col.replace('à', 'a').replace('â', 'a')
     col = col.replace('ô', 'o').replace('î', 'i').replace('û', 'u')
-    return col.strip()
+    # Les exports RMA contiennent souvent des espaces multiples et des
+    # guillemets dans l'entête (ex. DATE  D'EFFET, "DATE D'ÉCHÉANCE").
+    return re.sub(r"\s+", " ", col).strip()
 
 def nettoyer_nom_fichier_agence(nom):
     return re.sub(r"\s+", "-", re.sub(r"[^\w\s-]", "", nom).strip()).upper()

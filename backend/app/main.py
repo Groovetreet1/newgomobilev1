@@ -265,6 +265,48 @@ def tools() -> dict:
 # 1. EQDOM Marketing
 # --------------------------------------------------------------------------- #
 
+@app.post("/api/agency/rma-check")
+async def agency_rma_check(files: list[UploadFile] = File(...)) -> dict:
+    """Pré-contrôle des fichiers RMA avant le lancement du traitement.
+
+    Vérifie les colonnes du template, la détection d'agence et la complétude
+    des N° Police (15 chiffres) afin de permettre une correction avant lancement.
+    """
+    try:
+        checks = []
+        for upload in files:
+            raw = core["lire_fichier_agence"](as_file(upload))
+            manquantes = core["detecter_colonnes_manquantes_template_rma"](raw)
+            code, nom, _numero, raison = core["detecter_agence_depuis_police_agence"](raw)
+            qualite = core["analyser_qualite_valeurs_rma"](raw, "FR")
+            col_pol = core["trouver_colonne_police_agence"](raw)
+            police_invalides = int(qualite.get("police_invalides", 0) or 0)
+            police_total = int(qualite.get("police_total", 0) or 0)
+            issues = []
+            if manquantes:
+                issues.append(f"Colonnes manquantes : {', '.join(manquantes)}")
+            if not nom:
+                issues.append(raison or "Agence non détectée")
+            if police_invalides:
+                issues.append(f"N° police non complet : {police_invalides}/{police_total} ligne(s) (15 chiffres requis)")
+            checks.append({
+                "name": upload.filename or "fichier.xlsx",
+                "columns": [str(c) for c in raw.columns],
+                "rows": len(raw),
+                "agence": nom or "",
+                "codeAgence": code or "",
+                "policeColumn": col_pol or "",
+                "policeTotal": police_total,
+                "policeInvalid": police_invalides,
+                "missingColumns": manquantes,
+                "ok": not issues,
+                "issues": issues,
+            })
+        return {"ok": True, "checks": checks}
+    except Exception as exc:
+        raise fail(exc)
+
+
 @app.post("/api/agency/mamda-prepare")
 async def agency_mamda_prepare(
     file: UploadFile = File(...),
