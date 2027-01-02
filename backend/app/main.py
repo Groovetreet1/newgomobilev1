@@ -282,6 +282,35 @@ async def agency_rma_check(files: list[UploadFile] = File(...)) -> dict:
             col_pol = core["trouver_colonne_police_agence"](raw)
             police_invalides = int(qualite.get("police_invalides", 0) or 0)
             police_total = int(qualite.get("police_total", 0) or 0)
+            # Détection d'un code ancien / double code : les N° Police présents
+            # ne correspondent plus au mapping courant et seraient régénérés.
+            old_code = None
+            new_code = None
+            try:
+                double, nouveau, details = core["analyser_double_code_agence"](raw)
+                if double and nouveau:
+                    old_code = str((details or {}).get("code_intermediaire") or _numero or "")
+                    new_code = str(nouveau)
+            except Exception:
+                pass
+            regen_requise = bool(old_code and new_code and old_code != new_code)
+            police_anomalie = bool(police_invalides or regen_requise or not nom or manquantes)
+            contact = None
+            if police_anomalie:
+                try:
+                    from app.advanced import _load_usersi_reference
+                    by_code, by_name, _ = _load_usersi_reference()
+                    entry = by_code.get(str(code or "").upper())
+                    if entry is None:
+                        entry = by_name.get(core["_norm_agence_key"](nom or ""))
+                    if entry:
+                        contact = {
+                            "agence": entry["agence"],
+                            "codeAgence": entry["code"],
+                            "users": entry["users"],
+                        }
+                except Exception:
+                    pass
             issues = []
             if manquantes:
                 issues.append(f"Colonnes manquantes : {', '.join(manquantes)}")
@@ -289,6 +318,12 @@ async def agency_rma_check(files: list[UploadFile] = File(...)) -> dict:
                 issues.append(raison or "Agence non détectée")
             if police_invalides:
                 issues.append(f"N° police non complet : {police_invalides}/{police_total} ligne(s) (15 chiffres requis)")
+            if regen_requise:
+                issues.append(
+                    f"N° police non conforme au mapping (code {old_code} → {new_code}) : "
+                    "traitement bloqué pour éviter une régénération automatique. "
+                    "Contactez l’agence et l’utilisateur SI ci-dessous pour corriger les N° Police."
+                )
             checks.append({
                 "name": upload.filename or "fichier.xlsx",
                 "columns": [str(c) for c in raw.columns],
@@ -299,6 +334,11 @@ async def agency_rma_check(files: list[UploadFile] = File(...)) -> dict:
                 "policeTotal": police_total,
                 "policeInvalid": police_invalides,
                 "missingColumns": manquantes,
+                "regenRequise": regen_requise,
+                "policeAnomalie": police_anomalie,
+                "oldCode": old_code,
+                "newCode": new_code,
+                "contact": contact,
                 "ok": not issues,
                 "issues": issues,
             })

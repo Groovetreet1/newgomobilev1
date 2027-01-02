@@ -23,6 +23,7 @@ import {
   Sparkles,
   Trash2,
   UploadCloud,
+  UserCheck,
 } from 'lucide-react'
 import { get, postForm, postJson } from '../api.js'
 import { identifyRmaFiles } from './rmaIdentity.js'
@@ -247,6 +248,10 @@ export default function Agency() {
   async function run() {
     if (!files.length) {
       toast.error('Ajoutez au moins un fichier Excel à traiter.')
+      return
+    }
+    if (kind === 'rma' && rmaCheck?.some((item) => item.policeInvalid > 0)) {
+      toast.error('N° police non complet : traitement bloqué. Contactez l’agence et l’utilisateur SI affichés.')
       return
     }
     setLoading(true)
@@ -646,6 +651,39 @@ export default function Agency() {
                           {item.ok
                             ? ` · entête OK · ${item.policeTotal} N° Police valides (15 chiffres)`
                             : ` — ${item.issues.join(' · ')}`}
+                          {(item.policeAnomalie || item.regenRequise) && item.contact && (
+                            <div style={{ marginTop: 10, display: 'grid', gap: 6 }}>
+                              <strong>À contacter pour corriger les N° Police :</strong>
+                              <div className="info-chips" style={{ margin: 0 }}>
+                                <span className="info-chip"><Building2 size={13} /> <strong>{item.contact.agence}</strong> ({item.contact.codeAgence})</span>
+                                {(item.contact.users || []).map((user) => (
+                                  <span className="info-chip" key={user}><UserCheck size={13} /> {user}</span>
+                                ))}
+                              </div>
+                              <motion.button
+                                type="button"
+                                className="btn btn--secondary"
+                                style={{ width: 'fit-content' }}
+                                onClick={async () => {
+                                  const text = [
+                                    `Agence : ${item.contact.agence} (${item.contact.codeAgence})`,
+                                    `Utilisateur(s) SI : ${(item.contact.users || []).join(', ')}`,
+                                    `Fichier : ${item.name}`,
+                                    `Ancien code ${item.oldCode} → nouveau code ${item.newCode}`,
+                                  ].join('\n')
+                                  try {
+                                    await navigator.clipboard.writeText(text)
+                                    toast.success('Coordonnées copiées.')
+                                  } catch {
+                                    toast.error('Copie impossible.')
+                                  }
+                                }}
+                                whileHover={{ y: -2 }}
+                              >
+                                <ClipboardCopy size={14} /> Copier les coordonnées
+                              </motion.button>
+                            </div>
+                          )}
                         </Notice>
                       ))}
                     </div>
